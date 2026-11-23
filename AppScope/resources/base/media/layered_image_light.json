@@ -1,0 +1,7 @@
+{
+  "layered-image":
+  {
+    "background" : "$media:background_light",
+    "foreground" : "$media:foreground"
+  }
+}

@@ -3,7 +3,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const ts = require(process.env.TYPESCRIPT_MODULE || 'C:/Program Files/Huawei/DevEco Studio/tools/ohpm/node_modules/typescript');
+const tsCandidates = [
+  process.env.TYPESCRIPT_MODULE,
+  process.env.DEVECO_HOME && path.join(process.env.DEVECO_HOME, 'tools/ohpm/node_modules/typescript'),
+  'C:/Program Files/Huawei/DevEco Studio/tools/ohpm/node_modules/typescript',
+  'D:/DevEco Studio/tools/ohpm/node_modules/typescript'
+].filter(Boolean);
+const tsPath = tsCandidates.find(p => fs.existsSync(p)) || tsCandidates[0];
+const ts = require(tsPath);
 const root = path.resolve(__dirname, '../entry/src/main/ets');
 let checks = 0;
 async function check(name, fn) { await fn(); checks++; console.log('PASS ' + name); }

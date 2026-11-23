@@ -9,12 +9,15 @@
 
 import { Settings, AuthState } from '../model/Types';
 import { TentacleApi } from '../service/TentacleApi';
+import { ThemeManager } from '../service/ThemeManager';
 import { AppCard, PrimaryButton } from '../components/UiKit';
 
 @Component
 export struct ConnectPanel {
   onDone: (s: Settings) => void = () => {
   };
+
+  @StorageProp('resolvedTheme') resolvedTheme: string = 'dark';
 
   @State serverInput: string = '';
   @State passwordInput: string = '';
@@ -75,12 +78,49 @@ export struct ConnectPanel {
         .radialGradient({
           center: [180, 180],
           radius: 180,
-          colors: [['#33D97757', 0], ['#00201B16', 1]]
+          colors: [[$r('app.color.tentacle_accent_soft'), 0], [$r('app.color.tentacle_fade_transparent'), 1]]
         })
         .position({ x: -100, y: -140 })
 
+      Row() {
+        Blank()
+        Row({ space: 5 }) {
+          Text(this.resolvedTheme === 'light' ? '☀' : '☾')
+            .fontSize(13)
+            .fontColor($r('app.color.tentacle_accent'))
+          Text(this.resolvedTheme === 'light' ? '浅色' : '深色')
+            .fontSize(12)
+            .fontColor($r('app.color.tentacle_text_dim'))
+        }
+        .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+        .borderRadius(999)
+        .backgroundColor($r('app.color.tentacle_bg_elevated'))
+        .border({ width: 0.5, color: $r('app.color.tentacle_border') })
+        .onClick(() => {
+          ThemeManager.getInstance().toggleQuick();
+        })
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 12 })
+      .zIndex(2)
+
       Column({ space: 20 }) {
         Column({ space: 6 }) {
+          Column() {
+            Image($r('app.media.tentacle_logo'))
+              .width(56)
+              .height(56)
+              .objectFit(ImageFit.Contain)
+              .accessibilityLevel('no')
+          }
+          .width(76)
+          .height(76)
+          .borderRadius(22)
+          .backgroundColor($r('app.color.tentacle_bg_elevated'))
+          .border({ width: 0.75, color: $r('app.color.tentacle_border_strong') })
+          .justifyContent(FlexAlign.Center)
+          .margin({ bottom: 6 })
+
           Text('Tentacle')
             .fontSize(34)
             .fontWeight(FontWeight.Bold)

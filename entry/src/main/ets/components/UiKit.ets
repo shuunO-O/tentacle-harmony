@@ -113,7 +113,7 @@ export struct StatusPill {
       return $r('app.color.tentacle_danger');
     }
     if (this.tone === 'warn') {
-      return '#D4A359';
+      return $r('app.color.tentacle_warn');
     }
     if (this.tone === 'accent') {
       return $r('app.color.tentacle_accent');
@@ -129,7 +129,7 @@ export struct StatusPill {
       return '#24CF6A5F';
     }
     if (this.tone === 'warn') {
-      return '#24D4A359';
+      return $r('app.color.tentacle_warn_soft');
     }
     if (this.tone === 'accent') {
       return $r('app.color.tentacle_accent_soft');

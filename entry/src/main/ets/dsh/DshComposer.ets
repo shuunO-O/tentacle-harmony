@@ -264,9 +264,9 @@ export struct DshComposer {
       .padding(4)
       .borderRadius(16)
       .backgroundBlurStyle(BlurStyle.COMPONENT_THIN)
-      .backgroundColor('#E62B241C')
+      .backgroundColor($r('app.color.tentacle_glass_bg'))
       .border({ width: 0.75, color: $r('app.color.tentacle_border_strong') })
-      .shadow({ radius: 18, color: '#66000000', offsetX: 0, offsetY: 6 })
+      .shadow({ radius: 18, color: $r('app.color.tentacle_shadow'), offsetX: 0, offsetY: 6 })
       .onTouch((ev: TouchEvent) => {
         if (ev.type === TouchType.Down && this.blurTimer >= 0) {
           clearTimeout(this.blurTimer);
@@ -301,7 +301,7 @@ export struct DshComposer {
       .padding({ left: 12, right: 10, top: 9, bottom: 9 })
       .borderRadius(14)
       .backgroundBlurStyle(BlurStyle.COMPONENT_THIN)
-      .backgroundColor('#E62B241C')
+      .backgroundColor($r('app.color.tentacle_glass_bg'))
       .border({ width: 0.75, color: $r('app.color.tentacle_border_strong') })
       .onTouch((ev: TouchEvent) => {
         if (ev.type === TouchType.Down && this.blurTimer >= 0) {
@@ -340,9 +340,9 @@ export struct DshComposer {
       .padding(4)
       .borderRadius(16)
       .backgroundBlurStyle(BlurStyle.COMPONENT_THIN)
-      .backgroundColor('#E62B241C')
+      .backgroundColor($r('app.color.tentacle_glass_bg'))
       .border({ width: 0.75, color: $r('app.color.tentacle_border_strong') })
-      .shadow({ radius: 18, color: '#66000000', offsetX: 0, offsetY: 6 })
+      .shadow({ radius: 18, color: $r('app.color.tentacle_shadow'), offsetX: 0, offsetY: 6 })
       .onTouch((ev: TouchEvent) => {
         if (ev.type === TouchType.Down && this.blurTimer >= 0) {
           clearTimeout(this.blurTimer);
@@ -392,7 +392,7 @@ export struct DshComposer {
           .width('100%')
           .padding({ left: 10, right: 8, top: 6, bottom: 6 })
           .borderRadius(12)
-          .backgroundColor('#E629241E')
+          .backgroundColor($r('app.color.tentacle_glass_bg'))
           .border({ width: 0.5, color: $r('app.color.tentacle_border') })
         }, (q: DshQueuedItem) => q.id)
       }.width('100%')
@@ -617,9 +617,9 @@ export struct DshComposer {
       .padding({ left: 10, right: 10, top: 8, bottom: 8 })
       .borderRadius(22)
       .backgroundBlurStyle(BlurStyle.COMPONENT_THIN)
-      .backgroundColor('#E62B241C')
+      .backgroundColor($r('app.color.tentacle_glass_bg'))
       .border({ width: 0.75, color: $r('app.color.tentacle_border_strong') })
-      .shadow({ radius: 22, color: '#66000000', offsetX: 0, offsetY: 8 })
+      .shadow({ radius: 22, color: $r('app.color.tentacle_shadow'), offsetX: 0, offsetY: 8 })
     }
     .width('100%')
     .padding({ left: 10, right: 10, bottom: 10, top: 4 })

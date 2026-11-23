@@ -3,7 +3,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const ts = require(process.env.TYPESCRIPT_MODULE || 'C:/Program Files/Huawei/DevEco Studio/tools/ohpm/node_modules/typescript');
+const tsCandidates = [
+  process.env.TYPESCRIPT_MODULE,
+  process.env.DEVECO_HOME && path.join(process.env.DEVECO_HOME, 'tools/ohpm/node_modules/typescript'),
+  'C:/Program Files/Huawei/DevEco Studio/tools/ohpm/node_modules/typescript',
+  'D:/DevEco Studio/tools/ohpm/node_modules/typescript'
+].filter(Boolean);
+const tsPath = tsCandidates.find(p => fs.existsSync(p)) || tsCandidates[0];
+const ts = require(tsPath);
 const root = path.resolve(__dirname, '../entry/src/main/ets');
 const loaded = new Map();
 const requests = [];
@@ -67,7 +74,8 @@ function load(file) {
     const boundaries = [source.indexOf('  @Builder'), source.indexOf('  build()')].filter(n => n >= 0);
     source = source.slice(0, Math.min(...boundaries)) + '\n}';
     source = source.replace(/export struct (\w+)/, 'export class $1')
-      .replace(/@Component\s*/g, '').replace(/@(State|Prop|Link|ObjectLink)\s+/g, '').replace(/@Watch\('[^']+'\)\s*/g, '');
+      .replace(/@Component\s*/g, '').replace(/@(State|Prop|Link|ObjectLink)\s+/g, '')
+      .replace(/@(Watch|StorageProp|StorageLink)\('[^']+'\)\s*/g, '');
   }
   const result = ts.transpileModule(source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2021, experimentalDecorators: true

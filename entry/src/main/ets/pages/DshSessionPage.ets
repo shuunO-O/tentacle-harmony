@@ -1078,7 +1078,7 @@ struct DshSessionPage {
                 .fontColor(this.hasNewMessages ? '#FFFFFF' : $r('app.color.tentacle_text'))
                 .padding({ left: 14, right: 14, top: 7, bottom: 7 })
                 .borderRadius(999)
-                .backgroundColor(this.hasNewMessages ? $r('app.color.tentacle_accent') : '#E62B241C')
+                .backgroundColor(this.hasNewMessages ? $r('app.color.tentacle_accent') : $r('app.color.tentacle_glass_bg'))
                 .border({ width: 0.75, color: this.hasNewMessages ? $r('app.color.tentacle_accent') : $r('app.color.tentacle_border_strong') })
                 .margin({ bottom: 12 })
                 .onClick(() => {

@@ -965,17 +965,17 @@ export struct DshListPage {
     if (this.pendingPrompts.length > 0) {
       Column({ space: 8 }) {
         Row({ space: 8 }) {
-          Column().width(7).height(7).borderRadius(3.5).backgroundColor('#D4A359')
+          Column().width(7).height(7).borderRadius(3.5).backgroundColor($r('app.color.tentacle_warn'))
           Text('有 ' + this.pendingPrompts.length.toString() + ' 项等待处理')
             .fontSize(13)
             .fontWeight(FontWeight.Medium)
-            .fontColor('#F2D08B')
+            .fontColor($r('app.color.tentacle_warn_text'))
           Blank()
           if (this.pendingPrompts.length === 1 && this.pendingPrompts[0].agentId.length > 0) {
             Text('立即处理 ›')
               .fontSize(12)
               .fontWeight(FontWeight.Medium)
-              .fontColor('#D4A359')
+              .fontColor($r('app.color.tentacle_warn'))
           }
         }
         .width('100%')
@@ -991,10 +991,10 @@ export struct DshListPage {
               Text(prompt.kind === 'approval' ? '授权' : '提问')
                 .fontSize(10.5)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#201B16')
+                .fontColor('#FFFFFF')
                 .padding({ left: 6, right: 6, top: 2, bottom: 2 })
                 .borderRadius(6)
-                .backgroundColor('#D4A359')
+                .backgroundColor($r('app.color.tentacle_warn'))
 
               Column({ space: 2 }) {
                 Text(this.promptSessionTitle(prompt))
@@ -1012,13 +1012,13 @@ export struct DshListPage {
 
               Text('前往 ›')
                 .fontSize(11.5)
-                .fontColor('#D4A359')
+                .fontColor($r('app.color.tentacle_warn'))
             }
             .width('100%')
             .padding({ left: 10, right: 10, top: 8, bottom: 8 })
             .borderRadius(10)
-            .backgroundColor('#241E17')
-            .border({ width: 0.5, color: '#59D4A359' })
+            .backgroundColor($r('app.color.tentacle_bg_card'))
+            .border({ width: 0.5, color: $r('app.color.tentacle_warn') })
             .onClick(() => {
               if (prompt.agentId.length > 0) {
                 this.pushSession(prompt.agentId);
@@ -1030,8 +1030,8 @@ export struct DshListPage {
       .width('100%')
       .padding(12)
       .borderRadius(14)
-      .backgroundColor('#2B2318')
-      .border({ width: 0.75, color: '#80D4A359' })
+      .backgroundColor($r('app.color.tentacle_warn_surface'))
+      .border({ width: 0.75, color: $r('app.color.tentacle_warn') })
     }
   }
 
@@ -1068,10 +1068,10 @@ export struct DshListPage {
               Text(this.sessionPromptTag(session.sessionId))
                 .fontSize(10)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#F2D08B')
+                .fontColor($r('app.color.tentacle_warn_text'))
                 .padding({ left: 6, right: 6, top: 1.5, bottom: 1.5 })
                 .borderRadius(6)
-                .backgroundColor('#33D4A359')
+                .backgroundColor($r('app.color.tentacle_warn_soft'))
             }
             if (session.running) {
               Text('运行中')
@@ -1238,31 +1238,31 @@ export struct DshListPage {
                   .fontWeight(this.statusFilter === tab.key ? FontWeight.Medium : FontWeight.Normal)
                   .fontColor(this.statusFilter === tab.key
                     ? '#FFFFFF'
-                    : (tab.highlight ? '#F2D08B' : $r('app.color.tentacle_text_dim')))
+                    : (tab.highlight ? $r('app.color.tentacle_warn_text') : $r('app.color.tentacle_text_dim')))
                 if (tab.count > 0) {
                   Text(tab.count.toString())
                     .fontSize(10.5)
                     .fontFamily('monospace')
                     .fontColor(this.statusFilter === tab.key
                       ? '#FFFFFF'
-                      : (tab.highlight ? '#201B16' : $r('app.color.tentacle_text_faint')))
+                      : (tab.highlight ? '#FFFFFF' : $r('app.color.tentacle_text_faint')))
                     .padding({ left: 5, right: 5, top: 1, bottom: 1 })
                     .borderRadius(999)
                     .backgroundColor(this.statusFilter === tab.key
                       ? '#33FFFFFF'
-                      : (tab.highlight ? '#D4A359' : $r('app.color.tentacle_bg_hover')))
+                      : (tab.highlight ? $r('app.color.tentacle_warn') : $r('app.color.tentacle_bg_hover')))
                 }
               }
               .padding({ left: 11, right: 11, top: 5.5, bottom: 5.5 })
               .borderRadius(999)
               .backgroundColor(this.statusFilter === tab.key
                 ? $r('app.color.tentacle_accent')
-                : (tab.highlight ? '#33D4A359' : $r('app.color.tentacle_bg_elevated')))
+                : (tab.highlight ? $r('app.color.tentacle_warn_soft') : $r('app.color.tentacle_bg_elevated')))
               .border({
                 width: 0.5,
                 color: this.statusFilter === tab.key
                   ? $r('app.color.tentacle_accent')
-                  : (tab.highlight ? '#80D4A359' : $r('app.color.tentacle_border'))
+                  : (tab.highlight ? $r('app.color.tentacle_warn') : $r('app.color.tentacle_border'))
               })
               .onClick(() => {
                 this.statusFilter = tab.key;
@@ -1456,10 +1456,10 @@ export struct DshListPage {
                               Text('待响应 ' + this.groupPendingCount(grp).toString())
                                 .fontSize(10)
                                 .fontWeight(FontWeight.Medium)
-                                .fontColor('#F2D08B')
+                                .fontColor($r('app.color.tentacle_warn_text'))
                                 .padding({ left: 6, right: 6, top: 1, bottom: 1 })
                                 .borderRadius(999)
-                                .backgroundColor('#33D4A359')
+                                .backgroundColor($r('app.color.tentacle_warn_soft'))
                             } else if (this.groupRunningCount(grp) > 0) {
                               Text('运行中 ' + this.groupRunningCount(grp).toString())
                                 .fontSize(10)

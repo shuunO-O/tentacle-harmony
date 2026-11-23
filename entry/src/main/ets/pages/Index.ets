@@ -308,7 +308,7 @@ struct Index {
           .padding({ left: 6, right: 6, top: 1, bottom: 1 })
           .borderRadius(999)
       } else if (item.key === 'dedup' && this.dedupRunning) {
-        Column().width(7).height(7).borderRadius(3.5).backgroundColor('#D4A359')
+        Column().width(7).height(7).borderRadius(3.5).backgroundColor($r('app.color.tentacle_warn'))
       } else if (item.key === 'status' && this.updateAvailable) {
         Column().width(7).height(7).borderRadius(3.5).backgroundColor($r('app.color.tentacle_ok'))
       }
@@ -332,6 +332,33 @@ struct Index {
   @Builder
   DrawerPanel() {
     Column() {
+      Row({ space: 10 }) {
+        Column() {
+          Image($r('app.media.tentacle_logo_micro'))
+            .width(22)
+            .height(22)
+            .objectFit(ImageFit.Contain)
+            .accessibilityLevel('no')
+        }
+        .width(34)
+        .height(34)
+        .borderRadius(10)
+        .backgroundColor($r('app.color.tentacle_accent_soft'))
+        .border({ width: 0.75, color: $r('app.color.tentacle_border') })
+        .justifyContent(FlexAlign.Center)
+
+        Text(this.agentName)
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.tentacle_text'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
+      }
+      .width('100%')
+      .padding({ left: 10, right: 8, top: 4, bottom: 14 })
+      .alignItems(VerticalAlign.Center)
+
       Scroll() {
         Column() {
           ForEach(this.navGroups, (group: string, index: number) => {
@@ -347,6 +374,7 @@ struct Index {
       }.width('100%').layoutWeight(1).scrollBar(BarState.Off)
 
       if (this.serverHost().length > 0) {
+        Divider().color($r('app.color.tentacle_border')).margin({ top: 6, bottom: 2 })
         Text(this.serverHost())
           .fontSize(11)
           .fontColor($r('app.color.tentacle_text_faint'))
@@ -362,7 +390,7 @@ struct Index {
     .backgroundColor($r('app.color.tentacle_bg_sidebar'))
     .shadow({
       radius: 24,
-      color: '#66000000',
+      color: $r('app.color.tentacle_shadow'),
       offsetX: 6,
       offsetY: 0
     })
@@ -512,7 +540,7 @@ struct Index {
             Column()
               .width('100%')
               .height('100%')
-              .backgroundColor('#80000000')
+              .backgroundColor($r('app.color.tentacle_scrim'))
               .opacity(this.drawerX > -this.drawerWidth
                 ? 1 + this.drawerX / this.drawerWidth : 0)
               .animation({ duration: 200, curve: Curve.EaseOut })
@@ -542,12 +570,12 @@ struct Index {
               .padding({ left: 14, right: 14, top: 8, bottom: 8 })
               .borderRadius(999)
               .backgroundBlurStyle(BlurStyle.COMPONENT_THIN)
-              .backgroundColor('#E62B241C')
+              .backgroundColor($r('app.color.tentacle_glass_bg'))
               .border({
                 width: 0.75,
                 color: this.appToastTone === 'danger' ? $r('app.color.tentacle_danger') : $r('app.color.tentacle_border_strong')
               })
-              .shadow({ radius: 16, color: '#66000000', offsetX: 0, offsetY: 6 })
+              .shadow({ radius: 16, color: $r('app.color.tentacle_shadow'), offsetX: 0, offsetY: 6 })
               .onClick(() => {
                 this.toastVisible = false;
               })

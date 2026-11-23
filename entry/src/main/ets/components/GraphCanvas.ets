@@ -4,11 +4,66 @@ import { GraphWheel, WheelGeometry, WheelPoint, WheelTickGate } from '../model/G
 import { WheelSound } from '../service/WheelSound';
 import { GraphTextLayout } from '../model/GraphTextLayout';
 
+interface GraphPalette {
+  bg: string;
+  orbit: string;
+  tick: string;
+  edgeDirect: string;
+  edgeOther: string;
+  edgeLabelBg: string;
+  edgeLabelText: string;
+  nodeFill: string;
+  nodeFocusFill: string;
+  nodeTitle: string;
+  nodeHint: string;
+  coreFill: string;
+  coreStroke: string;
+  coreInner: string;
+  coreCaption: string;
+}
+
+const DARK_GRAPH: GraphPalette = {
+  bg: '#191510',
+  orbit: '#30291F',
+  tick: '#6A5440',
+  edgeDirect: '#D49A7B',
+  edgeOther: '#998975',
+  edgeLabelBg: '#191510',
+  edgeLabelText: '#DEC5A8',
+  nodeFill: '#24201A',
+  nodeFocusFill: '#332A21',
+  nodeTitle: '#F0E8DC',
+  nodeHint: '#CBBBA5',
+  coreFill: '#2B241C',
+  coreStroke: '#78604C',
+  coreInner: '#3B3025',
+  coreCaption: '#C3AE93'
+};
+
+const LIGHT_GRAPH: GraphPalette = {
+  bg: '#F7F3EC',
+  orbit: '#DFD6C7',
+  tick: '#C8BBA8',
+  edgeDirect: '#C85C3A',
+  edgeOther: '#8C8274',
+  edgeLabelBg: '#FAF7F2',
+  edgeLabelText: '#665D52',
+  nodeFill: '#FFFFFF',
+  nodeFocusFill: '#F3E2D8',
+  nodeTitle: '#241F1A',
+  nodeHint: '#665D52',
+  coreFill: '#FFFFFF',
+  coreStroke: '#C8BBA8',
+  coreInner: '#EAE2D5',
+  coreCaption: '#8C8274'
+};
+
 /** A virtual semicircular wheel; only input and finite transitions schedule frames. */
 @Component
 export struct GraphCanvas {
   @ObjectLink @Watch('sceneChanged') scene: GraphScene;
   @Link soundEnabled: boolean;
+  @StorageProp('resolvedTheme') @Watch('onThemeChange') resolvedTheme: string = 'dark';
   onRotate: (index: number) => void = () => {};
   onSelect: (node: GraphNode) => void = () => {};
   onInspect: (node: GraphNode) => void = () => {};
@@ -226,8 +281,15 @@ export struct GraphCanvas {
     ctx.lineTo(x, y); ctx.lineTo(x - Math.cos(angle + 0.5) * 6, y - Math.sin(angle + 0.5) * 6); ctx.stroke();
   }
 
+  private onThemeChange(): void { this.requestPaint(); }
+
+  private palette(): GraphPalette {
+    return this.resolvedTheme === 'light' ? LIGHT_GRAPH : DARK_GRAPH;
+  }
+
   private paintEdge(edge: PlacedEdge, geometry: WheelGeometry): void {
     if (edge.source === edge.target) { return; }
+    const pal = this.palette();
     const ctx = this.context; const a = this.point(edge.source, geometry); const b = this.point(edge.target, geometry);
     const margin = geometry.nodeRadius;
     if (edge.source.raw.id !== this.scene.centerId && (a.x < -margin / 2 || a.x > this.canvasWidth + margin / 2 || a.y < -margin || a.y > this.canvasHeight + margin) ||
@@ -241,7 +303,7 @@ export struct GraphCanvas {
     const ax = a.x + dx * (ar + 6); const ay = a.y + dy * (ar + 6);
     const bx = b.x - dx * (br + 6); const by = b.y - dy * (br + 6);
     ctx.globalAlpha = alpha * (direct ? focused ? 0.95 : 0.5 : 0.18);
-    ctx.strokeStyle = direct ? '#D49A7B' : '#998975'; ctx.lineWidth = direct ? focused ? 2 : 1.2 : 0.7;
+    ctx.strokeStyle = direct ? pal.edgeDirect : pal.edgeOther; ctx.lineWidth = direct ? focused ? 2 : 1.2 : 0.7;
     ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
     if (edge.forward) { this.arrow(bx, by, Math.atan2(dy, dx)); }
     if (edge.backward) { this.arrow(ax, ay, Math.atan2(-dy, -dx)); }
@@ -250,8 +312,8 @@ export struct GraphCanvas {
       const title = this.short(edge.title(), 170, '13vp sans-serif');
       const width = this.textLayout.width(title, '13vp sans-serif', (value: string) => ctx.measureText(value).width);
       const x = (ax + bx) / 2; const y = (ay + by) / 2;
-      ctx.fillStyle = '#191510'; ctx.fillRect(x - width / 2 - 5, y - 13, width + 10, 21);
-      ctx.fillStyle = '#DEC5A8'; ctx.fillText(title, x, y + 2);
+      ctx.fillStyle = pal.edgeLabelBg; ctx.fillRect(x - width / 2 - 5, y - 13, width + 10, 21);
+      ctx.fillStyle = pal.edgeLabelText; ctx.fillText(title, x, y + 2);
     }
     ctx.globalAlpha = 1;
   }
@@ -259,25 +321,27 @@ export struct GraphCanvas {
   private paintNode(node: PlacedNode, geometry: WheelGeometry): void {
     const point = this.point(node, geometry); const radius = this.radius(node, geometry);
     if (point.x + radius < 0 || point.x - radius > this.canvasWidth || point.y + radius < 0 || point.y - radius > this.canvasHeight) { return; }
+    const pal = this.palette();
     const ctx = this.context; const focus = node.wheelIndex === this.wheel.index();
     const alpha = this.sceneOpacity() * this.reveal(node);
     ctx.globalAlpha = alpha; ctx.beginPath(); ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = focus ? '#332A21' : '#24201A'; ctx.fill();
+    ctx.fillStyle = focus ? pal.nodeFocusFill : pal.nodeFill; ctx.fill();
     ctx.strokeStyle = graphNodeColor(node.raw.label); ctx.lineWidth = focus ? 2 : 1; ctx.globalAlpha = alpha * (focus ? 1 : 0.65); ctx.stroke();
     ctx.globalAlpha = alpha * Math.max(0, (this.reveal(node) - 0.65) / 0.35);
     // Always fit to the final size: moving radii must not invalidate text caches every frame.
     this.paintNodeText(node, point, geometry.nodeRadius);
     if (focus) {
-      ctx.font = '11vp sans-serif'; ctx.fillStyle = '#CBBBA5'; ctx.fillText('点击进入', point.x, point.y + radius + 20);
+      ctx.font = '11vp sans-serif'; ctx.fillStyle = pal.nodeHint; ctx.fillText('点击进入', point.x, point.y + radius + 20);
     }
     ctx.globalAlpha = 1;
   }
 
   private paintNodeText(node: PlacedNode, point: WheelPoint, radius: number): void {
+    const pal = this.palette();
     const ctx = this.context;
     ctx.textAlign = 'center'; ctx.font = '12vp sans-serif'; ctx.fillStyle = graphNodeColor(node.raw.label);
     ctx.fillText(graphLabelTitle(node.raw.label), point.x, point.y - 18);
-    ctx.font = '500 16vp sans-serif'; ctx.fillStyle = '#F0E8DC';
+    ctx.font = '500 16vp sans-serif'; ctx.fillStyle = pal.nodeTitle;
     const title = graphNodeTitle(node.raw); const line = this.short(title, radius * 2 - 16);
     if (line !== title) {
       const first = line.slice(0, -1); ctx.fillText(first, point.x, point.y + 3);
@@ -287,31 +351,33 @@ export struct GraphCanvas {
 
   private paintMovingNode(geometry: WheelGeometry): void {
     const node = this.navigationNode; if (node === null) { return; }
+    const pal = this.palette();
     const ctx = this.context; const p = this.moveProgress();
     const x = this.navigationPoint.x + (geometry.x - this.navigationPoint.x) * p;
     const y = this.navigationPoint.y + (geometry.y - this.navigationPoint.y) * p;
     const radius = geometry.nodeRadius + (geometry.core - geometry.nodeRadius) * p;
     ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = '#2B241C'; ctx.fill(); ctx.strokeStyle = graphNodeColor(node.raw.label); ctx.lineWidth = 2 - p * 0.5;
-    ctx.globalAlpha = 1 - p; ctx.stroke(); ctx.strokeStyle = '#78604C'; ctx.globalAlpha = p; ctx.stroke();
+    ctx.fillStyle = pal.coreFill; ctx.fill(); ctx.strokeStyle = graphNodeColor(node.raw.label); ctx.lineWidth = 2 - p * 0.5;
+    ctx.globalAlpha = 1 - p; ctx.stroke(); ctx.strokeStyle = pal.coreStroke; ctx.globalAlpha = p; ctx.stroke();
     ctx.globalAlpha = 1 - p;
     this.paintNodeText(node, { x: x, y: y + (45 - radius) * p }, geometry.nodeRadius);
     ctx.globalAlpha = p;
-    ctx.textAlign = 'center'; ctx.fillStyle = '#C3AE93'; ctx.font = '12vp sans-serif'; ctx.fillText('当前节点', x, y - radius + 30);
-    ctx.fillStyle = '#F0E8DC'; ctx.font = '500 20vp sans-serif';
+    ctx.textAlign = 'center'; ctx.fillStyle = pal.coreCaption; ctx.font = '12vp sans-serif'; ctx.fillText('当前节点', x, y - radius + 30);
+    ctx.fillStyle = pal.nodeTitle; ctx.font = '500 20vp sans-serif';
     ctx.fillText(this.short(graphNodeTitle(node.raw), geometry.core * 1.7, '500 20vp sans-serif'), x, y - radius + 57);
     ctx.globalAlpha = 1;
   }
 
   private paintCore(geometry: WheelGeometry): void {
+    const pal = this.palette();
     const ctx = this.context; const center = this.scene.find(this.scene.centerId); if (center === null) { return; }
     const top = geometry.y - geometry.core;
     ctx.globalAlpha = this.sceneOpacity(); ctx.beginPath(); ctx.arc(geometry.x, geometry.y, geometry.core, Math.PI, Math.PI * 2);
-    ctx.fillStyle = '#2B241C'; ctx.fill(); ctx.strokeStyle = '#78604C'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = pal.coreFill; ctx.fill(); ctx.strokeStyle = pal.coreStroke; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.beginPath(); ctx.arc(geometry.x, geometry.y, geometry.core - 8, Math.PI + 0.14, Math.PI * 2 - 0.14);
-    ctx.strokeStyle = '#3B3025'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.fillStyle = '#C3AE93'; ctx.font = '12vp sans-serif'; ctx.fillText('当前节点', geometry.x, top + 30);
-    ctx.fillStyle = '#F0E8DC'; ctx.font = '500 20vp sans-serif'; ctx.fillText(this.short(graphNodeTitle(center.raw), geometry.core * 1.7, '500 20vp sans-serif'), geometry.x, top + 57);
+    ctx.strokeStyle = pal.coreInner; ctx.lineWidth = 1; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillStyle = pal.coreCaption; ctx.font = '12vp sans-serif'; ctx.fillText('当前节点', geometry.x, top + 30);
+    ctx.fillStyle = pal.nodeTitle; ctx.font = '500 20vp sans-serif'; ctx.fillText(this.short(graphNodeTitle(center.raw), geometry.core * 1.7, '500 20vp sans-serif'), geometry.x, top + 57);
     ctx.fillStyle = graphNodeColor(center.raw.label); ctx.font = '13vp sans-serif';
     const self = this.scene.edges.find((edge: PlacedEdge) => edge.source === edge.target && edge.source === center);
     const stats = graphLabelTitle(center.raw.label) + ' · ' + this.scene.neighborTotal + ' 个关联' + (self === undefined ? '' : ' · 自身 ' + self.relations.length);
@@ -321,11 +387,12 @@ export struct GraphCanvas {
 
   private paint(): void {
     if (this.canvasWidth <= 0 || this.canvasHeight <= 0) { return; }
+    const pal = this.palette();
     const ctx = this.context; const geometry = this.geometry();
-    ctx.clearRect(0, 0, this.canvasWidth, this.canvasHeight); ctx.fillStyle = '#191510'; ctx.fillRect(0, 0, this.canvasWidth, this.canvasHeight);
+    ctx.clearRect(0, 0, this.canvasWidth, this.canvasHeight); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, this.canvasWidth, this.canvasHeight);
     if (!this.scene.nodes.length) { return; }
     ctx.beginPath(); ctx.ellipse(geometry.x, geometry.y, geometry.orbitX, geometry.orbit, 0, Math.PI + 0.12, Math.PI * 2 - 0.12);
-    ctx.strokeStyle = '#30291F'; ctx.lineWidth = 1;
+    ctx.strokeStyle = pal.orbit; ctx.lineWidth = 1;
     ctx.globalAlpha = 0.8 * this.sceneOpacity() * (this.navigationPhase === 3 ? this.navigationProgress : 1); ctx.stroke(); ctx.globalAlpha = 1;
     for (const edge of this.scene.edges) { this.paintEdge(edge, geometry); }
     for (const node of this.scene.nodes) {
@@ -339,7 +406,7 @@ export struct GraphCanvas {
       const r = geometry.core - 15; const long = i % 4 === 0 ? 7 : 4;
       ctx.beginPath(); ctx.moveTo(geometry.x + Math.cos(angle) * r, geometry.y + Math.sin(angle) * r);
       ctx.lineTo(geometry.x + Math.cos(angle) * (r - long), geometry.y + Math.sin(angle) * (r - long));
-      ctx.strokeStyle = '#6A5440'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = pal.tick; ctx.lineWidth = 1; ctx.stroke();
     }
     ctx.globalAlpha = 1;
     if (this.navigationPhase === 1 || this.navigationPhase === 2) { this.paintMovingNode(geometry); }

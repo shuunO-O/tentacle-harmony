@@ -12,12 +12,14 @@ import { TentacleApi } from '../service/TentacleApi';
 import { PeriodSummary, UsagePoint, BalanceInfo, ProviderBalance, UsageOptions, UsageOption } from '../model/Types';
 import { ActionButton, AppCard, FeedbackBanner, SectionTitle, StatusPill } from '../components/UiKit';
 
-// 与 resources 色板同值：tentacle_ok / tentacle_accent / tentacle_text_dim / border / faint / accent_hover
+// 与 resources 色板同值：按当前浅/深色主题切换
 const COL_CACHED = '#7FA66A';
 const COL_UNCACHED = '#D97757';
 const COL_OUTPUT = '#A99E8E';
-const COL_GRID = '#3D342A';
-const COL_TEXT = '#7D7466';
+const COL_GRID_DARK = '#3D342A';
+const COL_GRID_LIGHT = '#DFD6C7';
+const COL_TEXT_DARK = '#7D7466';
+const COL_TEXT_LIGHT = '#665D52';
 const COL_LINE_DOT = '#E58E6E';
 
 function emptyPeriod(): PeriodSummary {
@@ -33,6 +35,7 @@ function emptyPeriod(): PeriodSummary {
 
 @Component
 export struct StatsPage {
+  @StorageProp('resolvedTheme') @Watch('onThemeChange') resolvedTheme: string = 'dark';
   @State gran: string = 'day';
   @State loading: boolean = false;
   @State errText: string = '';
@@ -179,6 +182,18 @@ export struct StatsPage {
     }
   }
 
+  private onThemeChange(): void {
+    this.redrawCharts();
+  }
+
+  private gridColor(): string {
+    return this.resolvedTheme === 'light' ? COL_GRID_LIGHT : COL_GRID_DARK;
+  }
+
+  private textColor(): string {
+    return this.resolvedTheme === 'light' ? COL_TEXT_LIGHT : COL_TEXT_DARK;
+  }
+
   private redrawCharts(): void {
     if (!this.loadedOnce) {
       return;
@@ -224,7 +239,7 @@ export struct StatsPage {
     const plotW = w - left - right;
     const plotH = h - top - bottom;
     if (pts.length === 0 || plotW <= 0 || plotH <= 0) {
-      ctx.fillStyle = COL_TEXT;
+      ctx.fillStyle = this.textColor();
       ctx.font = '13px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('暂无数据', w / 2, h / 2);
@@ -246,13 +261,13 @@ export struct StatsPage {
     ctx.font = '10px sans-serif';
     for (let k = 0; k <= 3; k++) {
       const y = top + plotH - plotH * k / 3;
-      ctx.strokeStyle = COL_GRID;
+      ctx.strokeStyle = this.gridColor();
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(left, y);
       ctx.lineTo(left + plotW, y);
       ctx.stroke();
-      ctx.fillStyle = COL_TEXT;
+      ctx.fillStyle = this.textColor();
       ctx.textAlign = 'right';
       ctx.fillText(this.fmtTokens(maxV * k / 3), left - 4, y + 3);
     }
@@ -324,7 +339,7 @@ export struct StatsPage {
     const plotW = w - left - right;
     const plotH = h - top - bottom;
     if (pts.length === 0 || plotW <= 0 || plotH <= 0) {
-      ctx.fillStyle = COL_TEXT;
+      ctx.fillStyle = this.textColor();
       ctx.font = '13px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('暂无数据', w / 2, h / 2);
@@ -338,13 +353,13 @@ export struct StatsPage {
     }
     for (let k = 0; k <= 4; k++) {
       const y = top + plotH - plotH * k / 4;
-      ctx.strokeStyle = COL_GRID;
+      ctx.strokeStyle = this.gridColor();
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(left, y);
       ctx.lineTo(left + plotW, y);
       ctx.stroke();
-      ctx.fillStyle = COL_TEXT;
+      ctx.fillStyle = this.textColor();
       ctx.textAlign = 'right';
       ctx.fillText((k * 25).toString(), left - 4, y + 3);
     }
@@ -438,7 +453,7 @@ export struct StatsPage {
     plotW: number, y: number): void {
     const slotW = plotW / pts.length;
     const step = Math.max(1, Math.ceil(pts.length / 6));
-    ctx.fillStyle = COL_TEXT;
+    ctx.fillStyle = this.textColor();
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     for (let i = 0; i < pts.length; i += step) {

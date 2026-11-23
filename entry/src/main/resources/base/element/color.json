@@ -2,95 +2,147 @@
   "color": [
     {
       "name": "start_window_background",
-      "value": "#201B16"
+      "value": "#FAF7F2"
     },
     {
       "name": "tentacle_bg",
-      "value": "#201B16"
+      "value": "#FAF7F2"
     },
     {
       "name": "tentacle_bg_elevated",
-      "value": "#2B241C"
+      "value": "#F5EFE6"
     },
     {
       "name": "tentacle_bg_sidebar",
-      "value": "#191510"
+      "value": "#F1EBE1"
     },
     {
       "name": "tentacle_nav_text",
-      "value": "#B0A694"
+      "value": "#4E463D"
     },
     {
       "name": "tentacle_nav_muted",
-      "value": "#8E8778"
+      "value": "#8C8274"
     },
     {
       "name": "tentacle_nav_selected",
-      "value": "#38251B"
+      "value": "#F3E2D8"
     },
     {
       "name": "tentacle_bg_input",
-      "value": "#292219"
+      "value": "#FFFFFF"
     },
     {
       "name": "tentacle_bg_hover",
-      "value": "#332B21"
+      "value": "#EAE2D5"
     },
     {
       "name": "tentacle_border",
-      "value": "#3D342A"
+      "value": "#DFD6C7"
     },
     {
       "name": "tentacle_text",
-      "value": "#E9E2D7"
+      "value": "#241F1A"
     },
     {
       "name": "tentacle_text_dim",
-      "value": "#B9AE9F"
+      "value": "#665D52"
     },
     {
       "name": "tentacle_text_faint",
-      "value": "#A59B8D"
+      "value": "#8C8274"
     },
     {
       "name": "tentacle_accent",
-      "value": "#D97757"
+      "value": "#C85C3A"
     },
     {
       "name": "tentacle_accent_hover",
-      "value": "#E58E6E"
+      "value": "#B44C2B"
     },
     {
       "name": "tentacle_user_bubble",
-      "value": "#3E3327"
+      "value": "#EFE7DA"
+    },
+    {
+      "name": "tentacle_user_bubble_top",
+      "value": "#F5EEE3"
+    },
+    {
+      "name": "tentacle_user_bubble_text",
+      "value": "#241F1A"
     },
     {
       "name": "tentacle_danger",
-      "value": "#CF6A5F"
+      "value": "#C0483D"
     },
     {
       "name": "tentacle_ok",
-      "value": "#7FA66A"
+      "value": "#4D7C3F"
+    },
+    {
+      "name": "tentacle_warn",
+      "value": "#B07B26"
+    },
+    {
+      "name": "tentacle_warn_text",
+      "value": "#8F6118"
+    },
+    {
+      "name": "tentacle_warn_soft",
+      "value": "#22B07B26"
+    },
+    {
+      "name": "tentacle_warn_surface",
+      "value": "#FBF4E4"
     },
     {
       "name": "tentacle_bg_card",
-      "value": "#29241E"
+      "value": "#FFFFFF"
     },
     {
       "name": "tentacle_agent_bubble",
-      "value": "#2B241C"
+      "value": "#FFFFFF"
     },
     {
       "name": "tentacle_agent_border",
-      "value": "#332C23"
+      "value": "#E6DDD0"
     },
     {
       "name": "tentacle_border_strong",
-      "value": "#4A3F31"
+      "value": "#C8BBA8"
     },
     {
       "name": "tentacle_accent_soft",
-      "value": "#33D97757"
+      "value": "#1FC85C3A"
+    },
+    {
+      "name": "tentacle_glass_bg",
+      "value": "#EBFAF7F2"
+    },
+    {
+      "name": "tentacle_glass_input",
+      "value": "#E6FFFFFF"
+    },
+    {
+      "name": "tentacle_shadow",
+      "value": "#24241F1A"
+    },
+    {
+      "name": "tentacle_scrim",
+      "value": "#4D241F1A"
+    },
+    {
+      "name": "tentacle_fade_transparent",
+      "value": "#00FAF7F2"
+    },
+    {
+      "name": "tentacle_fade_mid",
+      "value": "#B8FAF7F2"
+    },
+    {
+      "name": "tentacle_fade_solid",
+      "value": "#F2FAF7F2"
     }
   ]
 }

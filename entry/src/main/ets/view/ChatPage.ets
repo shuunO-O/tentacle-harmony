@@ -959,11 +959,11 @@ export struct ChatPage {
           Text(user.text)
             .copyOption(CopyOptions.LocalDevice)
             .fontSize(15)
-            .fontColor('#F3EDE3')
+            .fontColor($r('app.color.tentacle_user_bubble_text'))
             .backgroundColor($r('app.color.tentacle_user_bubble'))
             .linearGradient({
               angle: 180,
-              colors: [['#46382A', 0], ['#3E3327', 1]]
+              colors: [[$r('app.color.tentacle_user_bubble_top'), 0], [$r('app.color.tentacle_user_bubble'), 1]]
             })
             .borderRadius({
               topLeft: 16,
@@ -1083,9 +1083,9 @@ export struct ChatPage {
     .padding(4)
     .borderRadius(20)
     .backgroundBlurStyle(BlurStyle.COMPONENT_THIN)
-    .backgroundColor('#E62B241C')
+    .backgroundColor($r('app.color.tentacle_glass_bg'))
     .border({ width: 0.75, color: $r('app.color.tentacle_border_strong') })
-    .shadow({ radius: 20, color: '#66000000', offsetX: 0, offsetY: 8 })
+    .shadow({ radius: 20, color: $r('app.color.tentacle_shadow'), offsetX: 0, offsetY: 8 })
     .margin({ bottom: 8 })
     .hitTestBehavior(HitTestMode.BLOCK_HIERARCHY)
   }
@@ -1164,12 +1164,12 @@ export struct ChatPage {
           .padding({ left: 14, right: 14, top: 7, bottom: 7 })
           .borderRadius(999)
           .backgroundBlurStyle(BlurStyle.COMPONENT_THIN)
-          .backgroundColor('#E62B241C')
+          .backgroundColor($r('app.color.tentacle_glass_bg'))
           .border({
             width: 0.75,
             color: this.hasNewMessages ? $r('app.color.tentacle_accent') : $r('app.color.tentacle_border_strong')
           })
-          .shadow({ radius: 14, color: '#4D000000', offsetX: 0, offsetY: 4 })
+          .shadow({ radius: 14, color: $r('app.color.tentacle_shadow'), offsetX: 0, offsetY: 4 })
           .hitTestBehavior(HitTestMode.BLOCK_HIERARCHY)
           .onClick(() => this.jumpToLatest())
         }
@@ -1193,7 +1193,7 @@ export struct ChatPage {
             .padding({ left: 10, right: 10, top: 4, bottom: 4 })
             .borderRadius(999)
             .backgroundBlurStyle(BlurStyle.COMPONENT_THIN)
-            .backgroundColor('#CC292219')
+            .backgroundColor($r('app.color.tentacle_glass_input'))
             .border({ width: 0.5, color: $r('app.color.tentacle_border') })
           }
           if (this.store.usageLine.length > 0) {
@@ -1206,7 +1206,7 @@ export struct ChatPage {
               .padding({ left: 10, right: 10, top: 4, bottom: 4 })
               .borderRadius(999)
               .backgroundBlurStyle(BlurStyle.COMPONENT_THIN)
-              .backgroundColor('#CC292219')
+              .backgroundColor($r('app.color.tentacle_glass_input'))
               .border({ width: 0.5, color: $r('app.color.tentacle_border') })
               .layoutWeight(this.store.typing ? 1 : 0)
           }
@@ -1320,19 +1320,19 @@ export struct ChatPage {
       .padding({ left: 8, right: 8, top: 6, bottom: 6 })
       .borderRadius(28)
       .backgroundBlurStyle(BlurStyle.COMPONENT_THIN)
-      .backgroundColor('#D92B241C')
+      .backgroundColor($r('app.color.tentacle_glass_bg'))
       .border({
         width: this.inputFocused ? 1 : 0.75,
         color: this.inputFocused ? $r('app.color.tentacle_accent') : $r('app.color.tentacle_border_strong')
       })
-      .shadow({ radius: 22, color: '#66000000', offsetX: 0, offsetY: 8 })
+      .shadow({ radius: 22, color: $r('app.color.tentacle_shadow'), offsetX: 0, offsetY: 8 })
       .hitTestBehavior(HitTestMode.BLOCK_HIERARCHY)
     }
     .width('100%')
     .padding({ left: 12, right: 12, bottom: 12, top: 22 })
     .linearGradient({
       angle: 180,
-      colors: [['#00201B16', 0], ['#B8201B16', 0.45], ['#F0201B16', 1]]
+      colors: [[$r('app.color.tentacle_fade_transparent'), 0], [$r('app.color.tentacle_fade_mid'), 0.45], [$r('app.color.tentacle_fade_solid'), 1]]
     })
     .hitTestBehavior(HitTestMode.None)
     .onAreaChange((oldArea: Area, newArea: Area) => {
@@ -1416,14 +1416,16 @@ export struct ChatPage {
       if (this.store.rows.length === 0) {
         Column({ space: 14 }) {
           Column() {
-            Text('✦')
-              .fontSize(22)
-              .fontColor($r('app.color.tentacle_accent'))
+            Image($r('app.media.tentacle_logo'))
+              .width(38)
+              .height(38)
+              .objectFit(ImageFit.Contain)
+              .accessibilityLevel('no')
           }
-          .width(52)
-          .height(52)
+          .width(56)
+          .height(56)
           .borderRadius(16)
-          .backgroundColor($r('app.color.tentacle_accent_soft'))
+          .backgroundColor($r('app.color.tentacle_bg_elevated'))
           .border({ width: 0.75, color: $r('app.color.tentacle_border_strong') })
           .justifyContent(FlexAlign.Center)
 

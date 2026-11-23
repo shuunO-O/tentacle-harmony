@@ -4,15 +4,29 @@
 
 import { Settings } from '../model/Types';
 import { TentacleApi } from '../service/TentacleApi';
+import { ThemeManager, ThemePreference } from '../service/ThemeManager';
 import { ActionButton, AppCard, FeedbackBanner, SectionTitle } from '../components/UiKit';
 import { notifyToast } from '../model/UiToast';
 import { DeviceSettings, BackupSettings } from '../components/SettingsExtras';
 import { PhoneSettings } from '../components/PhoneSettings';
 
+interface ThemeOption {
+  key: ThemePreference;
+  label: string;
+}
+
+const THEME_OPTIONS: ThemeOption[] = [
+  { key: 'system', label: '跟随系统' },
+  { key: 'light', label: '浅色' },
+  { key: 'dark', label: '深色' }
+];
+
 @Component
 export struct SettingsPage {
   @StorageLink('showReasoning') showReasoning: boolean = false;
   @StorageLink('splitMessages') splitMessages: boolean = true;
+  @StorageProp('themePref') themePref: string = 'system';
+  @StorageProp('resolvedTheme') resolvedTheme: string = 'dark';
   @State passwordInput: string = '';
   @State msg: string = '';
   @State pwdMsg: string = '';
@@ -87,6 +101,39 @@ export struct SettingsPage {
     Column() {
       Scroll() {
         Column({ space: 12 }) {
+          AppCard() {
+            Column({ space: 10 }) {
+              SectionTitle({ title: '外观主题' })
+              Text(this.themePref === 'system'
+                ? ('当前跟随系统（' + (this.resolvedTheme === 'light' ? '暖纸浅色' : '暖棕深色') + '）')
+                : (this.themePref === 'light' ? '当前为暖纸浅色模式，重启保留' : '当前为暖棕深色模式，重启保留'))
+                .fontSize(12)
+                .fontColor($r('app.color.tentacle_text_dim'))
+                .width('100%')
+
+              Row({ space: 6 }) {
+                ForEach(THEME_OPTIONS, (opt: ThemeOption) => {
+                  Text(opt.label)
+                    .fontSize(13)
+                    .fontWeight(this.themePref === opt.key ? FontWeight.Medium : FontWeight.Normal)
+                    .fontColor(this.themePref === opt.key ? '#FFFFFF' : $r('app.color.tentacle_text_dim'))
+                    .textAlign(TextAlign.Center)
+                    .layoutWeight(1)
+                    .height(36)
+                    .borderRadius(10)
+                    .backgroundColor(this.themePref === opt.key
+                      ? $r('app.color.tentacle_accent') : $r('app.color.tentacle_bg_hover'))
+                    .onClick(() => {
+                      ThemeManager.getInstance().setPreference(opt.key);
+                      notifyToast('已切换为' + opt.label + '主题', 'ok');
+                    })
+                }, (opt: ThemeOption) => opt.key)
+              }
+              .width('100%')
+            }
+            .width('100%')
+          }
+
           AppCard() {
             Column({ space: 12 }) {
               SectionTitle({ title: '对话显示' })

@@ -13,11 +13,12 @@
  * limitations under the License.
  */
 
-import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
+import { AbilityConstant, Configuration, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { window, ThemeControl } from '@kit.ArkUI';
+import { window } from '@kit.ArkUI';
 import { PhoneIntegration } from '../service/PhoneIntegration';
 import { TentacleApi } from '../service/TentacleApi';
+import { ThemeManager } from '../service/ThemeManager';
 
 const DOMAIN = 0x0000;
 
@@ -26,19 +27,12 @@ export default class EntryAbility extends UIAbility {
     try { PhoneIntegration.getInstance().init(this.context); }
     catch (_) { AppStorage.setOrCreate('phoneStatus', '手机能力初始化失败，普通聊天仍可使用'); }
     this.handlePhoneWant(want);
-    try {
-      this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
-      ThemeControl.setDefaultTheme({ colors: {
-        brand: '#D97757', fontPrimary: '#E9E2D7', fontSecondary: '#B9AE9F', fontTertiary: '#A59B8D',
-        fontFourth: '#A59B8D', fontEmphasize: '#D97757', fontOnPrimary: '#FFFFFF', iconEmphasize: '#D97757',
-        backgroundPrimary: '#201B16', backgroundSecondary: '#29241E', backgroundTertiary: '#332B21',
-        compBackgroundPrimary: '#332B21', compBackgroundSecondary: '#292219', compBackgroundTertiary: '#29241E',
-        compBackgroundEmphasize: '#D97757', compEmphasizeSecondary: '#33D97757', compEmphasizeTertiary: '#1AD97757'
-      } });
-    } catch (err) {
-      hilog.error(DOMAIN, 'testTag', 'Failed to set colorMode. Cause: %{public}s', JSON.stringify(err));
-    }
+    ThemeManager.getInstance().init(this.context);
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
+  }
+
+  onConfigurationUpdate(newConfig: Configuration): void {
+    ThemeManager.getInstance().onConfigurationUpdate(newConfig);
   }
 
   onDestroy(): void {
@@ -56,24 +50,19 @@ export default class EntryAbility extends UIAbility {
         return;
       }
       hilog.info(DOMAIN, 'testTag', 'Succeeded in loading the content.');
-      // 窗口底色与状态栏前景适配暖棕深色主题
+      // 窗口底色与状态栏前景随浅/深色主题同步
       windowStage.getMainWindow((werr, win) => {
         if (werr.code) {
           return;
         }
-        try {
-          win.setWindowBackgroundColor('#201B16');
-          win.setWindowSystemBarProperties({ statusBarContentColor: '#E9E2D7' });
-        } catch (e) {
-          hilog.error(DOMAIN, 'testTag', 'Failed to set window appearance. Cause: %{public}s',
-            JSON.stringify(e));
-        }
+        ThemeManager.getInstance().attachWindow(win);
       });
     });
   }
 
   onWindowStageDestroy(): void {
     // Main window is destroyed, release UI related resources
+    ThemeManager.getInstance().detachWindow();
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onWindowStageDestroy');
   }
 
