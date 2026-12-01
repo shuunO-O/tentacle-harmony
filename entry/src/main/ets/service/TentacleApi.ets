@@ -47,7 +47,7 @@ import { ChatRecovery } from './ChatRecovery';
   ChatStopResult,
 } from '../model/Types';
 import { CommandCatalog } from '../model/ChatCommands';
-import { PhoneRegistration, PhoneRegistrationResult, PhoneLiveMeta, PhoneState } from '../model/PhoneProtocol';
+import { PhoneRegistration, PhoneRegistrationResult, PhoneState } from '../model/PhoneProtocol';
 import { ConfigSnapshot, ConfigPreview, ConfigValue, ConfigEnvResult, StructureOperation, ModelCatalog, RestartState,
   DeviceInfo, SelfBackupsResult, SubagentList, SubagentDetail, DedupStatus, DedupAuditResult,
   MaintenanceStatus, MaintenanceOperation, DshSessionsResult, DshAttachResult } from '../model/Management';
@@ -869,10 +869,9 @@ export class TentacleApi {
       http.RequestMethod.POST, JSON.stringify({ status: status, result: result }));
   }
 
-  sendChat(text: string, images: string[], requestId: string, live?: PhoneLiveMeta): Promise<SendResult> {
+  sendChat(text: string, images: string[], requestId: string): Promise<SendResult> {
     let body = '{"text":' + JSON.stringify(text) + ',"platform":' + JSON.stringify(this.appPlatform) +
       ',"request_id":' + JSON.stringify(requestId);
-    if (live !== undefined) { body += ',"client_meta":{"live_view":' + JSON.stringify(live) + '}'; }
     if (images.length > 0) {
       body = body + ',"files":[';
       for (let i = 0; i < images.length; i++) {

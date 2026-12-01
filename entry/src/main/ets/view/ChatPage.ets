@@ -754,22 +754,15 @@ export struct ChatPage {
 
   private async dispatchSend(sendKey: number, requestId: string, text: string, ids: string[]): Promise<void> {
     try {
-      const live = await PhoneIntegration.getInstance().prepareRound(requestId);
-      if (this.store.activeSendKey !== sendKey) {
-        return;
-      }
       let result: SendResult;
       try {
-        result = await TentacleApi.getInstance().sendChat(text, ids, requestId, live);
+        result = await TentacleApi.getInstance().sendChat(text, ids, requestId);
       } catch (e) {
         if (this.store.activeSendKey !== sendKey) {
           return;
         }
-        if (await PhoneIntegration.getInstance().handleSendRejection(requestId, e as Error)) {
-          if (this.store.activeSendKey !== sendKey) {
-            return;
-          }
-          result = await TentacleApi.getInstance().sendChat(text, ids, requestId, undefined);
+        if (PhoneIntegration.getInstance().handleSendRejection(e as Error)) {
+          result = await TentacleApi.getInstance().sendChat(text, ids, requestId);
         } else {
           throw e as Error;
         }
@@ -781,7 +774,6 @@ export struct ChatPage {
         throw new Error('服务端未返回对应回合的处理结果');
       }
       const finished = this.store.finishRequest(result.round, result.command);
-      PhoneIntegration.getInstance().finishRound(requestId, result.round.status);
       if (this.store.pendingCommand !== null) { await this.consumeCommand(); }
       else if (finished && this.pageVisible && result.round.status === 'completed') { this.loadHistory(); }
     } catch (e) {
@@ -795,8 +787,6 @@ export struct ChatPage {
       } else {
         this.store.failRequest(requestId, err.message);
       }
-      PhoneIntegration.getInstance().finishRound(requestId,
-        err instanceof ApiFailure && err.round !== undefined ? err.round.status : 'unconfirmed');
       this.scrollToBottom();
     }
   }

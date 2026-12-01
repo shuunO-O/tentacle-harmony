@@ -3,7 +3,7 @@ import { preferences } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { PhoneAction, PhoneLiveMeta, PhoneReceipt, PhoneRegistrationResult, SavedPhoneRound, validatePhoneAlarm } from '../model/PhoneProtocol';
+import { PhoneAction, PhoneReceipt, PhoneRegistrationResult, validatePhoneAlarm } from '../model/PhoneProtocol';
 import { ApiFailure, UnauthorizedError, WsEvent } from '../model/Types';
 import { PhoneNative } from './PhoneNative';
 import { TentacleApi } from './TentacleApi';
@@ -24,10 +24,7 @@ export class PhoneIntegration {
   private registering: Promise<void> | null = null;
   private credentialsReady: Promise<void> | null = null;
   private alarms: boolean = false;
-  private live: boolean = false;
   private receipts: PhoneReceipt[] = [];
-  private rounds: SavedPhoneRound[] = [];
-  private finishing: Set<string> = new Set<string>();
 
   init(context: common.UIAbilityContext): void {
     if (this.native !== null) { return; }
@@ -39,13 +36,12 @@ export class PhoneIntegration {
       this.deviceId = util.generateRandomUUID();
       this.secret = util.generateRandomUUID() + util.generateRandomUUID();
       this.prefs.putSync('device_id', this.deviceId); this.prefs.putSync('secret', this.secret);
-      this.credentialsReady = this.prefs.flush();
-      this.credentialsReady.catch(() => this.status('设备凭证保存失败，请重新打开应用'));
+      const ready = this.prefs.flush();
+      this.credentialsReady = ready;
+      ready.catch(() => this.status('设备凭证保存失败，请重新打开应用'));
     }
     this.alarms = this.prefs.getSync('alarms', false) as boolean;
-    this.live = this.prefs.getSync('live', false) as boolean;
     AppStorage.setOrCreate('phoneAlarms', this.alarms);
-    AppStorage.setOrCreate('phoneLiveView', this.live);
     this.status('等待连接');
     TentacleApi.getInstance().onWsEvent((evt: WsEvent) => this.onEvent(evt));
     TentacleApi.getInstance().onPhoneReset(() => this.disconnect());
@@ -89,32 +85,23 @@ export class PhoneIntegration {
     return new Error(message);
   }
 
-  async configure(alarms: boolean, live: boolean): Promise<void> {
+  async configure(alarms: boolean): Promise<void> {
     if (this.native === null || this.prefs === null) { throw this.setupFailure('initialization', new Error()); }
-    if (alarms || live) {
+    if (alarms) {
       try { await this.native.enableNotifications(); }
       catch (error) { throw this.setupFailure('notification', error as Error); }
     }
-    if (this.live && !live) {
-      for (const round of this.rounds) {
-        if (!round.finished) {
-          try { await this.native.finishLive(round.activityId, '已关闭实况窗'); round.finished = true; }
-          catch (_) { this.status('部分实况窗尚未关闭，请检查系统通知'); }
-        }
-      }
-      if (this.registeredServer) { await this.saveRounds(); }
-    }
-    this.alarms = alarms; this.live = live;
+    this.alarms = alarms;
     try {
-      this.prefs.putSync('alarms', alarms); this.prefs.putSync('live', live); await this.prefs.flush();
+      this.prefs.putSync('alarms', alarms); await this.prefs.flush();
     } catch (error) { throw this.setupFailure('storage', error as Error); }
-    AppStorage.setOrCreate('phoneAlarms', alarms); AppStorage.setOrCreate('phoneLiveView', live);
+    AppStorage.setOrCreate('phoneAlarms', alarms);
     this.registeredServer = ''; this.registering = null; this.generation++;
     if (this.foreground) {
       if (this.timer >= 0) { clearInterval(this.timer); this.timer = -1; }
-      if (alarms || live) { this.timer = setInterval(() => this.sync(), 10000); }
+      if (alarms) { this.timer = setInterval(() => this.sync(), 10000); }
     }
-    if (!alarms && !live) {
+    if (!alarms) {
       try { await TentacleApi.getInstance().unregisterPhone(); } finally {
         TentacleApi.getInstance().setPhoneIdentity('', ''); this.status('已关闭手机能力');
       }
@@ -141,32 +128,37 @@ export class PhoneIntegration {
       throw new Error('连接已变化，请重新获取推送标识');
     }
     this.pushToken = token;
-    if (this.alarms || this.live) {
+    if (this.alarms && scope) {
       this.generation++; this.registeredServer = ''; this.registering = null;
       await this.connected();
-    } else { this.status('已获取推送标识；开启手机能力并连接后可绑定到服务器'); }
+    } else {
+      this.status('已获取推送标识；开启手机能力并连接后可绑定到服务器');
+    }
     return token;
   }
 
   async connected(): Promise<void> {
-    if (this.native === null || (!this.alarms && !this.live)) { return; }
+    if (this.native === null || !this.alarms) { return; }
     const api = TentacleApi.getInstance();
     const scope = api.getServerUrl();
     if (!scope) { this.status('请先连接服务器，再启用手机能力'); throw new Error('请先连接服务器'); }
     if (this.registeredServer === scope) { return; }
-    if (this.registering !== null) { return this.registering; }
+    const active = this.registering;
+    if (active !== null) { return active; }
     const generation = this.generation;
-    this.registering = this.register(scope, generation);
-    try { await this.registering; } finally { if (generation === this.generation) { this.registering = null; } }
+    const pending = this.register(scope, generation);
+    this.registering = pending;
+    try { await pending; } finally { if (generation === this.generation) { this.registering = null; } }
   }
 
   private async register(scope: string, generation: number): Promise<void> {
     if (this.native === null || this.prefs === null) { return; }
-    if (this.credentialsReady !== null) {
-      try { await this.credentialsReady; }
+    const ready = this.credentialsReady;
+    if (ready !== null) {
+      try { await ready; }
       catch (error) { throw this.setupFailure('storage', error as Error); }
     }
-    if (this.live) {
+    if (!this.pushToken) {
       try { this.pushToken = await this.native.pushToken(); }
       catch (_) { this.pushToken = ''; }
     }
@@ -174,31 +166,28 @@ export class PhoneIntegration {
     const api = TentacleApi.getInstance();
     let result: PhoneRegistrationResult;
     try {
-      result = await api.registerPhone({ device_id: this.deviceId, secret: this.secret,
-        push_token: this.pushToken, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        alarms: this.alarms, live_view: this.live });
+      result = await api.registerPhone({
+        device_id: this.deviceId, secret: this.secret, push_token: this.pushToken,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, alarms: this.alarms
+      });
     } catch (error) {
       if (generation !== this.generation || scope !== api.getServerUrl()) { return; }
       throw this.setupFailure('registration', error as Error);
     }
     if (generation !== this.generation || scope !== api.getServerUrl()) { return; }
     let savedReceipts: PhoneReceipt[];
-    let savedRounds: SavedPhoneRound[];
     try {
       savedReceipts = JSON.parse(this.prefs.getSync('receipts:' + scope, '[]') as string) as PhoneReceipt[];
-      savedRounds = JSON.parse(this.prefs.getSync('rounds:' + scope, '[]') as string) as SavedPhoneRound[];
     } catch (error) { throw this.setupFailure('ledger', error as Error); }
-    if (!Array.isArray(savedReceipts) || !Array.isArray(savedRounds) || savedReceipts.some((r: PhoneReceipt) =>
-      r === null || typeof r.id !== 'string' || typeof r.status !== 'string' || typeof r.result !== 'string') ||
-      savedRounds.some((r: SavedPhoneRound) => r === null || typeof r.requestId !== 'string' ||
-        !Number.isInteger(r.activityId) || typeof r.finished !== 'boolean')) {
+    if (!Array.isArray(savedReceipts) || savedReceipts.some((r: PhoneReceipt) =>
+      r === null || typeof r.id !== 'string' || typeof r.status !== 'string' || typeof r.result !== 'string')) {
       throw this.setupFailure('ledger', new Error());
     }
-    this.receipts = savedReceipts; this.rounds = savedRounds;
+    this.receipts = savedReceipts;
     api.setPhoneIdentity(this.deviceId, this.secret);
     this.registeredServer = scope;
-    this.status(this.live && (!this.pushToken || !result.push_configured)
-      ? '已连接；云端实况窗尚未就绪，请检查推送配置' : '手机能力已连接');
+    this.status(this.pushToken && result.push_configured === false
+      ? '手机能力已连接；服务端尚未配置华为推送凭据' : '手机能力已连接');
     hilog.info(0x0001, 'TentaclePhoneSetup', 'stage=registration result=connected');
     this.sync();
   }
@@ -211,7 +200,7 @@ export class PhoneIntegration {
       if (AppStorage.get<boolean>('connected') === true) {
         this.connected().then(() => this.sync()).catch(() => {});
       }
-      if (this.alarms || this.live) { this.timer = setInterval(() => this.sync(), 10000); }
+      if (this.alarms) { this.timer = setInterval(() => this.sync(), 10000); }
     }
   }
 
@@ -227,11 +216,6 @@ export class PhoneIntegration {
     await this.prefs.flush();
   }
 
-  private async saveRounds(): Promise<void> {
-    if (this.prefs === null || !this.registeredServer) { throw new Error('设备连接已变化'); }
-    this.prefs.putSync('rounds:' + this.registeredServer, JSON.stringify(this.rounds)); await this.prefs.flush();
-  }
-
   async sync(): Promise<void> {
     if (!this.foreground || !this.registeredServer || this.syncing) { return; }
     const generation = this.generation;
@@ -241,10 +225,6 @@ export class PhoneIntegration {
       for (const action of state.actions) {
         if (generation !== this.generation || !this.foreground) { return; }
         await this.execute(action);
-      }
-      for (const round of state.rounds) {
-        if (generation !== this.generation) { return; }
-        if (round.status !== 'thinking') { await this.finishRound(round.request_id, round.status); }
       }
     } catch (_) { this.status('手机同步未完成，回前台或点击重试后继续'); }
     finally { this.syncing = false; }
@@ -279,87 +259,25 @@ export class PhoneIntegration {
     this.status(receipt.status === 'executed' ? '闹钟已交给系统，到点无需保持应用连接' : receipt.result);
   }
 
-  async prepareRound(requestId: string): Promise<PhoneLiveMeta | undefined> {
-    if (this.native === null || (!this.alarms && !this.live)) { return undefined; }
-    if (!this.registeredServer) {
-      this.connected().catch(() => {});
-      return undefined;
-    }
-    if (!this.live || !this.foreground || !this.registeredServer) { return undefined; }
-    const id = Math.floor(Math.random() * 2000000000) + 1;
-    const generation = this.generation;
-    let started = false;
-    try {
-      await this.native.startLive(id);
-      started = true;
-      if (generation !== this.generation || !this.foreground) { throw new Error('应用状态已变化'); }
-      this.rounds = this.rounds.filter((r: SavedPhoneRound) => !r.finished).concat([
-        { requestId: requestId, activityId: id, finished: false }
-      ]);
-      await this.saveRounds();
-      return { activity_id: id, event: 'PROGRESS' };
-    } catch (_) {
-      if (started) { try { await this.native.finishLive(id, '本次实况窗未启用'); } catch (_) {} }
-      this.status('本地实况窗未创建，请检查系统开关及调测设备配置'); return undefined;
-    }
-  }
-
-  async finishRound(requestId: string, status: string): Promise<void> {
-    const round = this.rounds.find((r: SavedPhoneRound) => r.requestId === requestId);
-    if (round === undefined || round.finished || this.native === null) { return; }
-    if (status === 'unconfirmed') { this.status('连接中断，本轮结果将在恢复后同步'); return; }
-    if (this.finishing.has(requestId)) { return; }
-    this.finishing.add(requestId);
-    try {
-      await this.native.finishLive(round.activityId, status === 'completed' ? '回复完成' :
-        (status === 'unconfirmed' || status === 'unknown' ? '连接中断，结果待确认' : '本轮已结束'));
-      round.finished = true; await this.saveRounds();
-    } catch (_) { this.status('实况窗状态待同步，请回前台后重试'); }
-    finally { this.finishing.delete(requestId); }
-  }
-
   isSendPluginRejection(error: Error): boolean {
-    if (!(error instanceof ApiFailure) || error.round !== undefined) {
+    if (!(error instanceof ApiFailure) || error.round !== undefined || error.httpStatus !== 403) {
       return false;
     }
-    if (error.httpStatus === 422) {
-      return true;
-    }
-    if (error.httpStatus === 403 && (error.message.includes('实况窗') ||
-      error.message.includes('手机未注册') || error.message.includes('手机授权已失效'))) {
-      return true;
-    }
-    return error.httpStatus === 400 && error.message.includes('实况窗');
+    return error.message.includes('手机未注册') || error.message.includes('手机授权已失效');
   }
 
-  async handleSendRejection(requestId: string, error: Error): Promise<boolean> {
+  handleSendRejection(error: Error): boolean {
     if (!this.isSendPluginRejection(error)) {
       return false;
     }
-    const apiErr = error as ApiFailure;
-    const identityInvalid = apiErr.httpStatus === 403 &&
-      (apiErr.message.includes('手机未注册') || apiErr.message.includes('手机授权已失效'));
-    await this.finishRound(requestId, 'failed');
-    if (identityInvalid) {
-      this.registeredServer = '';
-      TentacleApi.getInstance().setPhoneIdentity('', '');
-      this.status('手机注册已失效，已改为普通发送；请在设置重连');
-    } else if (apiErr.httpStatus === 403) {
-      this.status('服务端已禁用实况窗同步，已改为普通发送');
-    } else {
-      if (apiErr.httpStatus === 400) {
-        this.registeredServer = '';
-      }
-      this.status('实况窗参数未通过服务端校验，已改为普通发送');
-    }
+    this.registeredServer = '';
+    TentacleApi.getInstance().setPhoneIdentity('', '');
+    this.status('手机注册已失效，已改为普通发送；请在设置重连');
     return true;
   }
 
   private onEvent(evt: WsEvent): void {
     if (evt.type === 'unauthorized') { this.disconnect(); }
     if (evt.type === 'phone_action' && evt.data.device_id === this.deviceId) { this.sync(); }
-    if (evt.type === 'round_finished' && evt.data.request_id) {
-      this.finishRound(evt.data.request_id, evt.data.status ?? 'unknown');
-    }
   }
 }

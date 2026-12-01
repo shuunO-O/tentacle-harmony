@@ -122,8 +122,8 @@ module.exports = async ({ load, root, check, page, requests, json, settle, Tenta
     api.setPhoneIdentity('synthetic-device-id-1234', 's'.repeat(32));
     try {
       setRespond(url => {
-        if (url.endsWith('/register')) return { registered: true, push_configured: false };
-        if (url.endsWith('/state')) return { actions: [], rounds: [] };
+        if (url.endsWith('/register')) return { registered: true };
+        if (url.endsWith('/state')) return { actions: [] };
         return { ok: true };
       });
       await api.registerPhone({
@@ -132,7 +132,6 @@ module.exports = async ({ load, root, check, page, requests, json, settle, Tenta
         push_token: '',
         timezone: 'Asia/Shanghai',
         alarms: true,
-        live_view: true,
       });
       await api.phoneState();
       await api.phoneReceipt('a'.repeat(32), 'executed', '17');
@@ -151,7 +150,7 @@ module.exports = async ({ load, root, check, page, requests, json, settle, Tenta
     }
   });
 
-  await check('sendChat puts live view metadata under client_meta.live_view without top-level phone_live_view', async () => {
+  await check('sendChat sends platform and request_id without live_view metadata', async () => {
     requests.length = 0;
     setRespond((url, opts) => ({
       ok: true,
@@ -166,75 +165,46 @@ module.exports = async ({ load, root, check, page, requests, json, settle, Tenta
         error: null,
       },
     }));
-    await api.sendChat('hello', [], 'harmony-meta-check', { activity_id: 11, event: 'PROGRESS' });
+    await api.sendChat('hello', [], 'harmony-meta-check');
     const body = JSON.parse(requests.at(-1).options.extraData);
-    assert.deepEqual(body.client_meta, { live_view: { activity_id: 11, event: 'PROGRESS' } });
+    assert.equal('client_meta' in body, false);
     assert.equal('phone_live_view' in body, false);
   });
 
-  await check('chat send retries once without client_meta when live_view is disabled or phone identity is stale, but not on DeviceAccessGate 403', async () => {
-    const phone = PhoneIntegration.getInstance();
-    const origPrepare = phone.prepareRound;
-    const origFinish = phone.finishRound;
-    const finished = [];
-    phone.prepareRound = async () => ({ activity_id: 17, event: 'PROGRESS' });
-    phone.finishRound = async (id, status) => { finished.push([id, status]); };
+  await check('chat send retries once without phone identity when phone identity is stale, but not on DeviceAccessGate 403', async () => {
     try {
-      // Case 1: allow_live_view=false -> 403 with 实况窗 -> retries once without client_meta
-      requests.length = 0;
-      let calls = 0;
-      setRespond((url, opts) => {
-        if (url.includes('/history')) return { messages: [], has_more: false };
-        calls++;
-        if (calls === 1) return { __httpStatus: 403, body: { detail: '鸿蒙插件配置已禁用实况窗同步' } };
-        return { ok: true, total_tokens: 1 };
-      });
-      const p1 = page();
-      p1.draft.text = 'synthetic message';
-      p1.send();
-      await settle();
-      const sendBodies1 = requests.filter(r => r.url.endsWith('/api/chat/send')).map(r => JSON.parse(r.options.extraData));
-      assert.equal(sendBodies1.length, 2);
-      assert.deepEqual(sendBodies1[0].client_meta, { live_view: { activity_id: 17, event: 'PROGRESS' } });
-      assert.equal('client_meta' in sendBodies1[1], false);
-      assert.equal(p1.store.sending, false);
-      assert.match(appStorage.get('phoneStatus'), /禁用实况窗同步/);
-      p1.aboutToDisappear();
-
-      // Case 2: stale phone identity -> 403 手机未注册 -> clears identity and retries once
+      // Case 1: stale phone identity -> 403 手机未注册 -> clears identity and retries once
       requests.length = 0;
       api.setPhoneIdentity('synthetic-stale-id-1234', 's'.repeat(32));
-      calls = 0;
+      let calls = 0;
       setRespond((url) => {
         if (url.includes('/history')) return { messages: [], has_more: false };
         calls++;
         if (calls === 1) return { __httpStatus: 403, body: { detail: '手机未注册或登录已变化，请重新连接' } };
         return { ok: true, total_tokens: 1 };
       });
-      const p2 = page();
-      p2.draft.text = 'synthetic stale';
-      p2.send();
+      const p1 = page();
+      p1.draft.text = 'synthetic stale';
+      p1.send();
       await settle();
-      const sendReqs2 = requests.filter(r => r.url.endsWith('/api/chat/send'));
-      assert.equal(sendReqs2.length, 2);
-      assert.equal(sendReqs2[0].options.header['X-Tentacle-Device'], 'synthetic-stale-id-1234');
-      assert.equal('X-Tentacle-Device' in sendReqs2[1].options.header, false);
+      const sendReqs1 = requests.filter(r => r.url.endsWith('/api/chat/send'));
+      assert.equal(sendReqs1.length, 2);
+      assert.equal(sendReqs1[0].options.header['X-Tentacle-Device'], 'synthetic-stale-id-1234');
+      assert.equal('X-Tentacle-Device' in sendReqs1[1].options.header, false);
       assert.match(appStorage.get('phoneStatus'), /注册已失效/);
-      p2.aboutToDisappear();
+      p1.aboutToDisappear();
 
-      // Case 3: DeviceAccessGate 403 -> must NOT retry
+      // Case 2: DeviceAccessGate 403 -> must NOT retry
       requests.length = 0;
       setRespond(() => ({ __httpStatus: 403, body: { detail: '新设备入口已关闭' } }));
-      const p3 = page();
-      p3.draft.text = 'blocked gate';
-      p3.send();
+      const p2 = page();
+      p2.draft.text = 'blocked gate';
+      p2.send();
       await settle();
       assert.equal(requests.filter(r => r.url.endsWith('/api/chat/send')).length, 1);
-      assert.equal(p3.store.rows.at(-1).group.isError, true);
-      p3.aboutToDisappear();
+      assert.equal(p2.store.rows.at(-1).group.isError, true);
+      p2.aboutToDisappear();
     } finally {
-      phone.prepareRound = origPrepare;
-      phone.finishRound = origFinish;
       api.setPhoneIdentity('', '');
     }
   });

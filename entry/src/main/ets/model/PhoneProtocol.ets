@@ -4,22 +4,12 @@ export interface PhoneRegistration {
   push_token: string;
   timezone: string;
   alarms: boolean;
-  live_view: boolean;
 }
 
-export interface PhoneRegistrationResult { registered: boolean; push_configured: boolean; }
-export interface PhoneLiveMeta { activity_id: number; event: string; }
+export interface PhoneRegistrationResult { registered: boolean; push_configured?: boolean; }
 export interface PhoneAction { id: string; kind: string; title: string; at: number; expires_at: number; }
 export interface PhoneReceipt { id: string; status: string; result: string; expiresAt?: number; }
-export interface PhoneRoundState {
-  request_id: string;
-  activity_id: number;
-  event: string;
-  status: string;
-  push_status: string;
-}
-export interface PhoneState { actions: PhoneAction[]; rounds: PhoneRoundState[]; }
-export interface SavedPhoneRound { requestId: string; activityId: number; finished: boolean; }
+export interface PhoneState { actions: PhoneAction[]; }
 
 export function validatePhoneAlarm(action: PhoneAction, now: number): void {
   if (!/^[a-f0-9]{32}$/.test(action.id) || action.kind !== 'alarm.create') {

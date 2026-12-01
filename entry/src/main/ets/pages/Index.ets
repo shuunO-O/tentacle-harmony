@@ -41,7 +41,6 @@ struct Index {
   @StorageProp('agentName') agentName: string = 'Tentacle';
   @StorageProp('connState') connState: string = '未连接';
   @State currentView: string = 'chat';
-  @StorageLink('phoneOpenChat') @Watch('openPhoneChat') phoneOpenChat: number = 0;
   // 抽屉状态：drawerOpen 控制遮罩/命中；drawerX 为面板实时位移（0=完全展开，-W=收起）
   @State drawerOpen: boolean = false;
   @State drawerX: number = -252;
@@ -194,8 +193,6 @@ struct Index {
     TentacleApi.getInstance().connectWs();
     PhoneIntegration.getInstance().connected().catch(() => {});
   }
-
-  private openPhoneChat(): void { this.currentView = 'chat'; }
 
   private async tryAutoConnect(): Promise<void> {
     const api = TentacleApi.getInstance();

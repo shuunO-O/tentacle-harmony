@@ -64,8 +64,8 @@
 
 ### 4. 鸿蒙手机能力插件边界
 
-- 手机联动通过后端内置 `harmony` 插件（`/api/plugins/ext/harmony/*`）接入；实况窗参数通过 `/api/chat/send` 的 `client_meta.live_view` 传递，对应模型工具名为 `p_harmony__phone_alarm`。
-- 仅当服务端明确因插件关闭实况窗或手机会话凭证失效拒收且尚未进入模型回合时，客户端结束本机实况窗并去除 `client_meta.live_view` 补发一次；`DeviceAccessGate` 的 403 不触发降级重试。
+- 手机联动通过后端内置 `harmony` 插件（`/api/plugins/ext/harmony/*`）接入，支持系统代理提醒闹钟（模型工具名为 `p_harmony__phone_alarm`）与 PushKit `push_token` 绑定（不接入实况窗）。
+- 仅当服务端因手机会话凭证失效拒收（`403` 且提示手机未注册/授权已失效）且尚未进入模型回合时，客户端清除本机设备凭证并补发一次；`DeviceAccessGate` 的 403 不触发重试。
 - 闹钟执行先持久化回执账本再越过系统边界，只有系统返回成功才上报 `executed`，避免崩溃或重连后重复创建闹钟。
 
 ---
@@ -83,7 +83,7 @@ node tests/check-chat.cjs
 - `tests/check-chat-recovery.cjs`：`/api/chat/sync` 快照恢复、停止回合、序号边界与断线兜底
 - `tests/check-management.cjs`：统计筛选、三层配置导航/预览/并发冲突/目录导入、设备门与文件下载生命周期
 - `tests/check-plugins.cjs`：`PluginsPage`、`.env` 录入、`ConfigurationPage` 四分区/检索/创建、`/api/maintenance`、`DedupPage` 与 `SubagentsPage`
-- `tests/check-phone.cjs`：手机注册、插件拒收降级、闹钟回执幂等与实况窗生命周期
+- `tests/check-phone.cjs`：手机注册、Push Token 绑定、凭据失效补发与闹钟回执幂等
 - `tests/check-streaming-view.cjs`、`tests/check-cache.cjs`、`tests/check-local-cache.cjs`、`tests/check-graph-scene.cjs`：流式组件、缓存与图谱轮盘布局
 
 代码规范与构建校验使用 `devecocli`：

@@ -26,7 +26,6 @@ export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     try { PhoneIntegration.getInstance().init(this.context); }
     catch (_) { AppStorage.setOrCreate('phoneStatus', '手机能力初始化失败，普通聊天仍可使用'); }
-    this.handlePhoneWant(want);
     ThemeManager.getInstance().init(this.context);
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
   }
@@ -77,11 +76,5 @@ export default class EntryAbility extends UIAbility {
     PhoneIntegration.getInstance().foregroundChanged(false);
     // Ability has back to background
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onBackground');
-  }
-
-  onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void { this.handlePhoneWant(want); }
-
-  private handlePhoneWant(want: Want): void {
-    if (want.parameters?.phoneOpenChat === true) { AppStorage.setOrCreate('phoneOpenChat', Date.now()); }
   }
 }

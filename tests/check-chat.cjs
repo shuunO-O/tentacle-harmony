@@ -676,7 +676,7 @@ async function check(name, fn) {
           callback(null, { responseCode: 404, result: body });
         } });
         await assert.rejects(api.registerPhone({ device_id: 'synthetic-device', secret: 'synthetic-secret',
-          alarms: true, live_view: false, push_token: '', timezone: 'Asia/Shanghai' }),
+          alarms: true, push_token: '', timezone: 'Asia/Shanghai' }),
         error => error instanceof ApiFailure && error.httpStatus === 404);
       }
     } finally { createHttpOverride = null; }

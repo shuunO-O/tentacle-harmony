@@ -8,7 +8,7 @@ Tentacle 的鸿蒙客户端（ArkTS / Stage 模型）。配套后端仓库：[sh
 - **文件与多媒体**：支持图片、普通文件上传与音视频播放；支持直接引用“服务器已有文件”，并通过 SHA-256 指纹避免重复上传；图谱快照、上传映射与图片预览支持本地缓存（`filesDir/tentacle-cache-v1`）与手动清理。
 - **知识图谱**：原生 Canvas 半圆关系轮盘，支持旋转浏览邻居、局部关系边合并展示、全量节点搜索与独立“节点详情”页签，以及可静音的本地 SoundPool 刻度音效。
 - **系统与扩展管理**：统计与多供应商余额筛选、字段驱动的三层结构应用配置（含 `string_list` 与 `.env` 凭据安全录入）、插件与 MCP 服务管理、设备鉴权、文件管理、概念去重与只读子代理任务。架构与协议对照见 [架构与协议说明](docs/ARCHITECTURE.md)。
-- **手机能力（可选）**：支持系统代理提醒闹钟与回复实况窗调测（需后端启用内置 `harmony` 插件及对应的华为开放能力/签名配置）。
+- **手机能力（可选）**：支持系统代理提醒闹钟与 PushKit 推送标识绑定（需后端启用内置 `harmony` 插件及对应的华为开放能力/签名配置）。
 
 ---
 
@@ -36,7 +36,7 @@ Copy-Item build-profile.example.json5 build-profile.json5
 ### 3. 修改包名（真机安装建议）
 
 默认模板 [`AppScope/app.json5`](AppScope/app.json5) 中的 `bundleName` 为占位值 `com.example.tentacleapp`。
-如果要安装到真机或启用系统代理提醒、实况窗、Push Kit 等能力，建议先将 `bundleName` 修改为你自己的唯一包名（例如 `com.yourname.tentacle`）。
+如果要安装到真机或启用系统代理提醒等能力，建议先将 `bundleName` 修改为你自己的唯一包名（例如 `com.yourname.tentacle`）。
 
 ### 4. 配置签名并安装运行
 
@@ -84,17 +84,17 @@ hdc app install entry/build/default/outputs/default/entry-default-signed.hap
 
 ---
 
-## 手机能力说明（闹钟与实况窗，可选）
+## 手机能力说明（闹钟与推送标识，可选）
 
 普通聊天、图谱浏览、文件收发与管理功能**无需**申请额外的华为开放能力即可正常使用。
 
-如需使用设置页“手机能力”中的**代理提醒闹钟**与**回复实况窗**：
+如需使用设置页“手机能力”中的**代理提醒闹钟**与 **PushKit 推送标识**：
 
 1. **后端要求**：Tentacle 后端主模型需启用内置插件 `plugins/bundled/harmony/`（提供 `/api/plugins/ext/harmony/*` 路由及 `p_harmony__phone_alarm` 工具）。
 2. **权限与签名**：
    - 闹钟使用系统代理提醒（`ohos.permission.PUBLISH_AGENT_REMINDER`），需要对应的华为开放能力与签名 Profile；未开通时明确返回失败，不回退为不可靠的本地定时器。
-   - 实况窗本地创建可在 AGC 添加调测设备（可在设置页获取并复制 Push Token）；应用在后台或被冻结期间的云端更新需要额外开通实况窗正式权益并配置 Push Kit 服务账号。
-3. **行为边界**：只有系统明确返回成功时，闹钟工具才会向后端上报 `executed`；关闭“实况窗”会结束当前活动，关闭“闹钟”仅停止接收新的 Agent 闹钟，不会删除已设置的系统提醒。
+   - 如需绑定 PushKit 推送标识，可在设置页点击「获取推送标识」并在后端配置对应的 `HUAWEI_PUSH_*` 服务账号凭据。
+3. **行为边界**：只有系统明确返回成功时，闹钟工具才会向后端上报 `executed`；关闭“闹钟”仅停止接收新的 Agent 闹钟，不会删除已设置的系统提醒。
 
 ---
 
@@ -127,7 +127,7 @@ node tests/check-chat.cjs
 
 当前客户端与 [tentacle](https://github.com/shuunO-O/tentacle) 主分支当前协议对齐：
 
-- `POST /api/chat/send`：统一发送聊天与命令（`platform: "harmony"`，含 `request_id`、`files` 与可选 `client_meta.live_view`）。
+- `POST /api/chat/send`：统一发送聊天与命令（`platform: "harmony"`，含 `request_id` 与可选 `files`）。
 - `GET /api/chat/commands`：获取输入框命令候选。
 - `POST /api/chat/stop`：携带当前回合 `round_id` / `request_id` 请求停止。
 - `GET /api/chat/sync` / `GET /api/chat/history`：恢复在途回合快照与按消息顺序分页加载历史（旧后端不支持 `sync` 时自动降级）。
