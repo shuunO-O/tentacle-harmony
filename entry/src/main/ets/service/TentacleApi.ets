@@ -250,6 +250,31 @@ export class TentacleApi {
     return this.serverUrl;
   }
 
+  getDeviceCookie(): string {
+    return this.deviceCookie;
+  }
+
+  getStackChanWsUrl(): string {
+    let base = this.serverUrl;
+    if (base.startsWith('https://')) {
+      base = 'wss://' + base.substring(8);
+    } else if (base.startsWith('http://')) {
+      base = 'ws://' + base.substring(7);
+    }
+    return base + '/api/plugins/ext/stackchan/ws';
+  }
+
+  buildStackChanWsHeader(deviceId: string, deviceSecret: string): Object {
+    const pairs: Array<[string, string]> = [
+      ['X-Tentacle-Device', deviceId],
+      ['X-Tentacle-Device-Secret', deviceSecret]
+    ];
+    if (this.deviceCookie.length > 0) {
+      pairs.push(['Cookie', DEVICE_COOKIE_NAME + '=' + this.deviceCookie]);
+    }
+    return this.buildHeaderRaw(pairs);
+  }
+
   getToken(): string {
     return this.token;
   }

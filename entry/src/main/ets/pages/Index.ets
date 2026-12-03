@@ -24,6 +24,7 @@ import { PluginsPage } from '../view/PluginsPage';
 import { DedupPage } from '../view/DedupPage';
 import { SubagentsPage } from '../view/SubagentsPage';
 import { DshListPage } from '../view/DshListPage';
+import { StackChanPage } from '../view/StackChanPage';
 import { enterFade } from '../components/UiKit';
 
 interface NavItem {
@@ -48,6 +49,7 @@ struct Index {
   @StorageLink('runningSubagents') runningSubagents: number = 0;
   @StorageLink('dedupRunning') dedupRunning: boolean = false;
   @StorageLink('updateAvailable') updateAvailable: boolean = false;
+  @StorageProp('scBleRelayOnline') scBleRelayOnline: boolean = false;
   @StorageLink('pendingChatPrompt') @Watch('applyPendingPrompt') pendingChatPrompt: string = '';
   @StorageLink('pendingSwitchView') @Watch('applySwitchView') pendingSwitchView: string = '';
   @StorageLink('appToastSeq') @Watch('showToastCapsule') appToastSeq: number = 0;
@@ -69,6 +71,7 @@ struct Index {
     { key: 'settings', label: '设置', group: '系统', icon: $r('app.media.nav_settings'), selectedIcon: $r('app.media.nav_settings_selected') },
     { key: 'configuration', label: '应用配置', group: '系统', icon: $r('app.media.nav_configuration'), selectedIcon: $r('app.media.nav_configuration_selected') },
     { key: 'plugins', label: '插件扩展', group: '系统', icon: $r('app.media.nav_plugins'), selectedIcon: $r('app.media.nav_plugins_selected') },
+    { key: 'stackchan', label: 'StackChan', group: '系统', icon: $r('app.media.nav_stackchan'), selectedIcon: $r('app.media.nav_stackchan_selected') },
   ];
   private readonly navGroups: string[] = ['对话', '记忆', '系统'];
 
@@ -308,6 +311,8 @@ struct Index {
         Column().width(7).height(7).borderRadius(3.5).backgroundColor($r('app.color.tentacle_warn'))
       } else if (item.key === 'status' && this.updateAvailable) {
         Column().width(7).height(7).borderRadius(3.5).backgroundColor($r('app.color.tentacle_ok'))
+      } else if (item.key === 'stackchan' && this.scBleRelayOnline) {
+        Column().width(7).height(7).borderRadius(3.5).backgroundColor($r('app.color.tentacle_ok'))
       }
     }
     .width('100%')
@@ -451,6 +456,13 @@ struct Index {
     } else if (this.currentView === 'settings') {
       Column() {
         SettingsPage()
+      }
+      .width('100%')
+      .height('100%')
+      .transition(enterFade())
+    } else if (this.currentView === 'stackchan') {
+      Column() {
+        StackChanPage()
       }
       .width('100%')
       .height('100%')

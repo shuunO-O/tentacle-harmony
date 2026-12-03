@@ -11,6 +11,10 @@
     {
       "name": "EntryAbility_label",
       "value": "Tentacle"
+    },
+    {
+      "name": "bluetooth_perm_reason",
+      "value": "用于通过低功耗蓝牙连接 StackChan 桌面机器人并进行网络中转与配网"
     }
   ]
 }

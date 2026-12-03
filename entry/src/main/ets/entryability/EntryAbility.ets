@@ -17,6 +17,7 @@ import { AbilityConstant, Configuration, UIAbility, Want } from '@kit.AbilityKit
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { PhoneIntegration } from '../service/PhoneIntegration';
+import { StackChanBleRelay } from '../service/StackChanBleRelay';
 import { TentacleApi } from '../service/TentacleApi';
 import { ThemeManager } from '../service/ThemeManager';
 
@@ -26,6 +27,8 @@ export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     try { PhoneIntegration.getInstance().init(this.context); }
     catch (_) { AppStorage.setOrCreate('phoneStatus', '手机能力初始化失败，普通聊天仍可使用'); }
+    try { StackChanBleRelay.getInstance().init(this.context); }
+    catch (_) {}
     ThemeManager.getInstance().init(this.context);
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
   }
@@ -36,6 +39,7 @@ export default class EntryAbility extends UIAbility {
 
   onDestroy(): void {
     PhoneIntegration.getInstance().foregroundChanged(false);
+    StackChanBleRelay.getInstance().disconnectAll('应用已关闭');
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onDestroy');
   }
 
@@ -67,6 +71,7 @@ export default class EntryAbility extends UIAbility {
 
   onForeground(): void {
     PhoneIntegration.getInstance().foregroundChanged(true);
+    StackChanBleRelay.getInstance().foregroundChanged(true);
     if (AppStorage.get<boolean>('connected') === true) { TentacleApi.getInstance().resumeChat(); }
     // Ability has brought to foreground
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onForeground');
@@ -74,6 +79,7 @@ export default class EntryAbility extends UIAbility {
 
   onBackground(): void {
     PhoneIntegration.getInstance().foregroundChanged(false);
+    StackChanBleRelay.getInstance().foregroundChanged(false);
     // Ability has back to background
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onBackground');
   }
