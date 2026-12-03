@@ -8,6 +8,7 @@ Tentacle 的鸿蒙客户端（ArkTS / Stage 模型）。配套后端仓库：[sh
 - **文件与多媒体**：支持图片、普通文件上传与音视频播放；支持直接引用“服务器已有文件”，并通过 SHA-256 指纹避免重复上传；图谱快照、上传映射与图片预览支持本地缓存（`filesDir/tentacle-cache-v1`）与手动清理。
 - **知识图谱**：原生 Canvas 半圆关系轮盘，支持旋转浏览邻居、局部关系边合并展示、全量节点搜索与独立“节点详情”页签，以及可静音的本地 SoundPool 刻度音效。
 - **系统与扩展管理**：统计与多供应商余额筛选、字段驱动的三层结构应用配置（含 `string_list` 与 `.env` 凭据安全录入）、插件与 MCP 服务管理、设备鉴权、文件管理、概念去重与只读子代理任务。架构与协议对照见 [架构与协议说明](docs/ARCHITECTURE.md)。
+- **StackChan 蓝牙中转（可选）**：侧边栏内置独立 **StackChan** 页面，支持扫描与 6 位配对码绑定、HMAC-SHA256 自动重连鉴权、前台 BLE ↔ WSS 透传中转、远程切换网络策略，以及经蓝牙直接向 StackChan 下发 Wi-Fi 与服务器配置。
 - **手机能力（可选）**：支持系统代理提醒闹钟与 PushKit 推送标识绑定（需后端启用内置 `harmony` 插件及对应的华为开放能力/签名配置）。
 
 ---
@@ -104,6 +105,7 @@ hdc app install entry/build/default/outputs/default/entry-default-signed.hap
 
 ```powershell
 node tests/check-chat.cjs
+node tests/check-stackchan-ble.cjs
 ```
 
 - 默认自动查找 DevEco Studio 随附的 TypeScript 编译器；若安装路径不同，可通过环境变量 `TYPESCRIPT_MODULE` 指定。
@@ -133,7 +135,7 @@ node tests/check-chat.cjs
 - `GET /api/chat/sync` / `GET /api/chat/history`：恢复在途回合快照与按消息顺序分页加载历史（旧后端不支持 `sync` 时自动降级）。
 - `/ws/chat`：实时事件流与 `phone_action`、`maintenance.updated`、`status.snapshot`、`dedup.progress`、`subagent.updated` 等事件推送。
 - `GET/PUT /api/configuration` 及 `/preview`、`/structure`、`/restore`、`/discover-models`、`/environment`、`/apply`、`/restart`：三层模型配置与热重载/重启管理。
-- `/api/plugins/*`、`/api/plugins/ext/harmony/*`：插件、MCP、`.env` 凭据及鸿蒙扩展能力接口。
+- `/api/plugins/*`、`/api/plugins/ext/harmony/*`、`/api/plugins/ext/stackchan/ws`：插件、MCP、`.env` 凭据、鸿蒙扩展能力及 StackChan 蓝牙中转 WebSocket 通道。
 - `/api/maintenance`、`/api/usage`、`/api/balance`、`/api/memory/dedup*`、`/api/subagents*`、`/api/files*`、`/api/admin/*` 等管理页 REST API。
 
 ---

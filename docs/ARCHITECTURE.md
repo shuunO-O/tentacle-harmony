@@ -11,10 +11,10 @@
 | 目录 | 职责 | 主要文件 |
 | --- | --- | --- |
 | `pages/` | 应用主容器、侧边导航、全局轻提示、前后台切换恢复与连接编排 | `Index.ets` |
-| `view/` | 各功能页面视图 | `ChatPage.ets`、`ConfigurationPage.ets`、`PluginsPage.ets`、`StatusPage.ets`、`SettingsPage.ets`、`FilesPage.ets`、`StatsPage.ets`、`GraphPage.ets`、`DedupPage.ets`、`SubagentsPage.ets`、`AdminPage.ets`、`TerminalPage.ets`、`ConnectPanel.ets` |
+| `view/` | 各功能页面视图 | `ChatPage.ets`、`ConfigurationPage.ets`、`PluginsPage.ets`、`StatusPage.ets`、`SettingsPage.ets`、`StackChanPage.ets`、`FilesPage.ets`、`StatsPage.ets`、`GraphPage.ets`、`DedupPage.ets`、`SubagentsPage.ets`、`AdminPage.ets`、`TerminalPage.ets`、`ConnectPanel.ets` |
 | `components/` | 可复用 UI 组件与分段渲染 | `AgentGroupItem.ets`、`BubbleItem.ets`、`MarkdownBody.ets`、`MediaAttachment.ets`、`MessagePartItem.ets`、`ToolCallItemView.ets`、`FileDownload.ets`、`GraphCanvas.ets`、`PhoneSettings.ets`、`SettingsExtras.ets`、`EditDialog.ets`、`Meters.ets`、`StatRow.ets`、`UiKit.ets` |
-| `model/` | 数据结构、纯逻辑解析、导航/分组规则与状态模型 | `Types.ets`、`ChatHistory.ets`、`ChatCommands.ets`、`ConfigurationNavigation.ets`、`Management.ets`、`Plugins.ets`、`PhoneProtocol.ets`、`FileMarkers.ets`、`Markdown.ets`、`GraphSnapshot.ets`、`GraphScene.ets`、`GraphWheel.ets`、`GraphTextLayout.ets`、`UiToast.ets` |
-| `service/` | 网络通信、断线同步恢复、文件传输、本地缓存与手机原生能力 | `TentacleApi.ets`、`ChatRecovery.ets`、`FileTransfer.ets`、`LocalCache.ets`、`PhoneIntegration.ets`、`PhoneNative.ets`、`WheelSound.ets` |
+| `model/` | 数据结构、纯逻辑解析、导航/分组规则与状态模型 | `Types.ets`、`ChatHistory.ets`、`ChatCommands.ets`、`ConfigurationNavigation.ets`、`Management.ets`、`Plugins.ets`、`PhoneProtocol.ets`、`StackChanBleProtocol.ets`、`FileMarkers.ets`、`Markdown.ets`、`GraphSnapshot.ets`、`GraphScene.ets`、`GraphWheel.ets`、`GraphTextLayout.ets`、`UiToast.ets` |
+| `service/` | 网络通信、断线同步恢复、文件传输、本地缓存与手机原生能力 | `TentacleApi.ets`、`ChatRecovery.ets`、`FileTransfer.ets`、`LocalCache.ets`、`PhoneIntegration.ets`、`PhoneNative.ets`、`StackChanBleRelay.ets`、`WheelSound.ets` |
 
 ---
 
@@ -33,6 +33,7 @@
 | 记忆库与自改备份 | `AdminPage`、`SettingsExtras` | `/api/admin/messages`、`/sessions`、`/summaries`、`/goals`、`/tasks`、`/query`、`/backups`、`/backups/restore` |
 | 设置与鉴权 | `SettingsPage`、`ConnectPanel`、`SettingsExtras` | `/api/auth/state`、`/enroll`、`/login`、`/set_password`、`/devices`、`/device_auth`、`/new_devices`、`GET/PUT /api/settings` |
 | 鸿蒙手机联动 | `PhoneIntegration`、`PhoneNative`、`PhoneSettings` | `/api/plugins/ext/harmony/register`、`/state`、`/actions/{action_id}/receipt` |
+| StackChan 蓝牙中转 | `StackChanPage`、`StackChanBleRelay`、`StackChanBleProtocol` | `/api/plugins/ext/stackchan/ws`（前台 BLE ↔ WSS 透传、6 位配对码与远程配网） |
 
 ---
 
@@ -68,6 +69,12 @@
 - 仅当服务端因手机会话凭证失效拒收（`403` 且提示手机未注册/授权已失效）且尚未进入模型回合时，客户端清除本机设备凭证并补发一次；`DeviceAccessGate` 的 403 不触发重试。
 - 闹钟执行先持久化回执账本再越过系统边界，只有系统返回成功才上报 `executed`，避免崩溃或重连后重复创建闹钟。
 
+### 5. StackChan 蓝牙中转边界
+
+- `StackChanBleRelay` 作为前台单实例运行（切后台不强行保活，回前台自动尝试重连），需申请常规 `ohos.permission.ACCESS_BLUETOOTH` 权限，通过 128 位自定义 Service UUID + `StackChan-XXXX` 广播名扫描连接，不依赖受限持久化 MAC ACL 权限。
+- 协议分片封装在 `StackChanBleProtocol`（6 字节二进制帧头 + 严格串行 GATT 写队列 + 先 `getServices` 后协商 MTU）。首次配对走 60 秒 6 位 PIN 窗口并保存 32 字节设备密钥，后续重连使用 HMAC-SHA256 挑战响应静默鉴权。
+- 鉴权通过后复用手机侧 `tentacle_device` Cookie 与固件上报的 `device_id`/`device_secret` 建连 `/api/plugins/ext/stackchan/ws`，实现 BLE ↔ 云端 WSS 双向透传，并支持经控制帧远程配网与切换网络模式。
+
 ---
 
 ## 本地测试与构建检查
@@ -84,6 +91,7 @@ node tests/check-chat.cjs
 - `tests/check-management.cjs`：统计筛选、三层配置导航/预览/并发冲突/目录导入、设备门与文件下载生命周期
 - `tests/check-plugins.cjs`：`PluginsPage`、`.env` 录入、`ConfigurationPage` 四分区/检索/创建、`/api/maintenance`、`DedupPage` 与 `SubagentsPage`
 - `tests/check-phone.cjs`：手机注册、Push Token 绑定、凭据失效补发与闹钟回执幂等
+- `tests/check-stackchan-ble.cjs`（独立运行）：StackChan BLE 二进制分片、重组、控制帧标记与乱序/超长保护
 - `tests/check-streaming-view.cjs`、`tests/check-cache.cjs`、`tests/check-local-cache.cjs`、`tests/check-graph-scene.cjs`：流式组件、缓存与图谱轮盘布局
 
 代码规范与构建校验使用 `devecocli`：
